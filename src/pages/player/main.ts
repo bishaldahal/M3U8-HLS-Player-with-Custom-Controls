@@ -13,6 +13,7 @@ import { buildCueCss } from '../../lib/subtitles';
 import { setupDashDrm } from './drm';
 import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './errors';
 import { setupGestures } from './gestures';
+import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
 import { setupKeyboard } from './keyboard';
 import { createStreamElement, setupPlaybackErrorHandlers } from './media';
 import { showSiteHeadersDialog } from './site-headers';
@@ -148,25 +149,6 @@ function setupLiveTimeDisplay(video: HTMLVideoElement): void {
   });
 }
 
-function inRanges(ranges: TimeRanges, time: number): boolean {
-  for (let i = 0; i < ranges.length; i++) {
-    if (time >= ranges.start(i) && time <= ranges.end(i)) return true;
-  }
-  return false;
-}
-
-/**
- * Live resume target: the paused position while it is still buffered or in the DVR window,
- * otherwise the oldest position that is still available.
- */
-function liveResumeTarget(video: HTMLVideoElement, position: number): number | undefined {
-  if (!position) return undefined;
-  if (inRanges(video.buffered, position) || inRanges(video.seekable, position)) return position;
-  const { seekable } = video;
-  if (!seekable.length) return undefined;
-  return Math.min(Math.max(position, seekable.start(0)), seekable.end(seekable.length - 1));
-}
-
 function setupResumeTracking(video: HTMLVideoElement): void {
   video.addEventListener('pause', () => {
     state.resumePosition = video.currentTime;
@@ -177,13 +159,14 @@ function setupResumeTracking(video: HTMLVideoElement): void {
   });
   video.addEventListener('play', () => {
     if (isLive()) {
-      const target = liveResumeTarget(video, state.resumePosition);
+      if (state.resumePosition === undefined) return;
+      const target = livePlaybackPosition(livePlaybackRanges(video), state.resumePosition);
       if (target !== undefined && Math.abs(video.currentTime - target) > 1) {
         video.currentTime = target;
       }
       return;
     }
-    video.currentTime = state.resumePosition;
+    video.currentTime = state.resumePosition ?? 0;
     if (!isLive() && video.currentTime >= video.duration - 5) video.currentTime = 0;
   });
 }

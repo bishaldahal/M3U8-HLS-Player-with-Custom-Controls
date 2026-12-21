@@ -11,6 +11,7 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
+import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
 import { isDrmPopupOpen } from './drm';
 import { isLive, state } from './state';
 
@@ -33,21 +34,17 @@ function isKeyUsedByTarget(target: EventTarget | null, key: string): boolean {
   return used.some((k) => (k === 'Space' ? ' ' : k) === key);
 }
 
-function seekToFraction(video: HTMLVideoElement, fraction: number): void {
+export function seekToFraction(video: HTMLVideoElement, fraction: number): void {
   if (!isLive()) {
-    video.currentTime = video.duration * fraction;
+    if (Number.isFinite(video.duration)) video.currentTime = video.duration * fraction;
     return;
   }
-  // Live streams: seek within the buffered range containing the playhead.
-  const { buffered, currentTime } = video;
-  for (let i = 0; i < buffered.length; i++) {
-    const start = buffered.start(i);
-    const end = buffered.end(i);
-    if (currentTime >= start && currentTime <= end) {
-      if (end - start > 0) video.currentTime = start + (end - start) * fraction;
-      return;
-    }
-  }
+  const ranges = livePlaybackRanges(video);
+  if (!ranges.length) return;
+  const start = ranges[0]!.start;
+  const end = Math.max(...ranges.map((range) => range.end));
+  const target = livePlaybackPosition(ranges, start + (end - start) * fraction);
+  if (target !== undefined) video.currentTime = target;
 }
 
 export function seekBy(video: HTMLVideoElement, seconds: number): void {
@@ -163,6 +160,7 @@ function handlePlayerKey(event: KeyboardEvent, controller: HTMLElement): void {
   if (!video || shouldIgnore(event) || isKeyUsedByTarget(event.target, event.key)) return;
 
   if (/^[0-9]$/.test(event.key)) {
+    event.preventDefault();
     seekToFraction(video, Number(event.key) / 10);
     return;
   }
@@ -210,8 +208,14 @@ export function setupKeyboard(controller: HTMLElement): void {
     ) {
       event.preventDefault();
       setModalOpen(Boolean(modal.hidden));
+    } else if (
+      modal.hidden &&
+      (event.target === document.body || event.target === document.documentElement) &&
+      !document.querySelector('.overlay')
+    ) {
+      // Closing the rendition menu can leave focus on the page outside the controller.
+      handlePlayerKey(event, controller);
     }
-    state.video?.focus();
   });
 
   document.getElementById('close-shortcuts')!.addEventListener('click', () => setModalOpen(false));
