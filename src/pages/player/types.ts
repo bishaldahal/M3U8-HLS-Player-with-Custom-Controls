@@ -8,6 +8,9 @@ export interface EngineApi {
   setProtectionData?(data: Record<string, unknown>): void;
   attachSource?(url: string): void;
   /** dash.js */
+  isDynamic?(): boolean;
+  getDvrWindow?(): { end: number } | null;
+  setRepresentationForTypeById?(type: string, id: string, forceReplace?: boolean): void;
   updateSettings?(settings: Record<string, unknown>): void;
   /** hls.js (mutable, read on every buffer tick) */
   config?: Record<string, unknown>;

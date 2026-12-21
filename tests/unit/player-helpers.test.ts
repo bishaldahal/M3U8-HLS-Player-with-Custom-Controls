@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { preserveDashCatchUp } from '../../src/pages/player/media';
+import type { StreamVideoElement } from '../../src/pages/player/types';
 import { seekToFraction } from '../../src/pages/player/keyboard';
 import { state } from '../../src/pages/player/state';
 import { nextPlaybackRate } from '../../src/lib/shortcuts';
@@ -13,6 +15,27 @@ import {
 } from '../../src/pages/player/errors';
 import { getDrmErrorText, isLikelyDrmError, sanitizeDrmConfig } from '../../src/pages/player/drm';
 import { rewriteImports } from '../../scripts/vendor.config';
+
+describe('manual DASH quality changes', () => {
+  it.each([
+    { dynamic: true, currentTime: 26, forceReplace: false },
+    { dynamic: true, currentTime: 44, forceReplace: true },
+    { dynamic: false, currentTime: 26, forceReplace: true },
+  ])(
+    'preserves the catch-up buffer only behind live at $currentTime (live: $dynamic)',
+    ({ dynamic, currentTime, forceReplace }) => {
+      const select = vi.fn();
+      const api = {
+        isDynamic: () => dynamic,
+        getDvrWindow: () => ({ end: 46 }),
+        setRepresentationForTypeById: select,
+      };
+      preserveDashCatchUp({ currentTime, api } as unknown as StreamVideoElement, 5);
+      api.setRepresentationForTypeById('video', 'low', true);
+      expect(select).toHaveBeenCalledExactlyOnceWith('video', 'low', forceReplace);
+    },
+  );
+});
 
 describe('live percentage shortcuts after a rendition switch', () => {
   function ranges(...pairs: [number, number][]): TimeRanges {
