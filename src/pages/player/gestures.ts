@@ -109,6 +109,21 @@ export function setupGestures(controller: HTMLElement): void {
     return true;
   };
 
+  // Finish the temporary boost before Media Chrome applies a menu or keyboard choice.
+  controller.addEventListener(
+    'mediaplaybackraterequest',
+    (event) => {
+      // The menu echoes rate changes when its selected item updates.
+      if (
+        event.target !== controller &&
+        Number((event as CustomEvent).detail) === state.video?.playbackRate
+      )
+        return;
+      if (endLongPress()) moved = true;
+    },
+    { capture: true },
+  );
+
   const onTouchTap = (event: PointerEvent) => {
     const rect = layer.getBoundingClientRect();
     const zone = tapZone(event.clientX - rect.left, rect.width);

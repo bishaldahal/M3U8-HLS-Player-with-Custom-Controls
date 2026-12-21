@@ -11,7 +11,7 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
-import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
+import { liveFractionPosition, livePlaybackRanges } from './live-timeline';
 import { isDrmPopupOpen } from './drm';
 import { isLive, state } from './state';
 
@@ -46,11 +46,7 @@ export function seekToFraction(video: HTMLVideoElement, fraction: number): void 
     seekTo(video, video.duration * fraction);
     return;
   }
-  const ranges = livePlaybackRanges(video);
-  if (!ranges.length) return;
-  const start = ranges[0]!.start;
-  const end = Math.max(...ranges.map((range) => range.end));
-  const target = livePlaybackPosition(ranges, start + (end - start) * fraction);
+  const target = liveFractionPosition(livePlaybackRanges(video), fraction);
   if (target !== undefined) seekTo(video, target);
 }
 
@@ -71,8 +67,8 @@ function toggleFullscreen(controller: HTMLElement): void {
   else void controller.requestFullscreen?.();
 }
 
-function requestMedia(controller: HTMLElement, type: string): void {
-  controller.dispatchEvent(new CustomEvent(type, { composed: true, bubbles: true }));
+function requestMedia(controller: HTMLElement, type: string, detail?: number): void {
+  controller.dispatchEvent(new CustomEvent(type, { composed: true, bubbles: true, detail }));
 }
 
 const SPEED_KEYS: Partial<Record<ShortcutAction, string>> = {
@@ -113,7 +109,11 @@ function runPlayerAction(
     case 'speedUpSmall':
     case 'speedDown':
     case 'speedUp':
-      video.playbackRate = nextPlaybackRate(video.playbackRate, SPEED_KEYS[action]!);
+      requestMedia(
+        controller,
+        'mediaplaybackraterequest',
+        nextPlaybackRate(state.rateBeforeLongPress ?? video.playbackRate, SPEED_KEYS[action]!),
+      );
       break;
     case 'volumeUp':
       video.volume = Math.min(video.volume + 0.1, 1);
