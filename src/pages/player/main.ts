@@ -297,7 +297,13 @@ async function init(): Promise<void> {
     if (video.readyState >= 3) {
       void resumeFrom(savedPosition, settings);
     } else {
-      video.addEventListener('playing', () => resumeFrom(savedPosition, settings), { once: true });
+      video.addEventListener(
+        'playing',
+        () => {
+          if (state.resumePosition === savedPosition) void resumeFrom(savedPosition, settings);
+        },
+        { once: true },
+      );
     }
   });
 
