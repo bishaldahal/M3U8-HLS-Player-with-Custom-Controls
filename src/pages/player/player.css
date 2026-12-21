@@ -3,6 +3,7 @@ body {
 }
 
 media-controller {
+  color-scheme: dark;
   width: 97vw;
   height: 97vh;
   overflow: hidden;
@@ -257,8 +258,8 @@ media-playback-rate-menu {
   max-width: 1000px;
   max-height: 90vh;
   border-radius: 12px;
-  background: #0d1117;
-  border: 1px solid #30363d;
+  background: var(--dialog-page);
+  border: 1px solid var(--dialog-border);
   box-shadow: 0 16px 64px rgba(0, 0, 0, 0.8);
   position: fixed;
   top: 50%;
@@ -278,24 +279,24 @@ media-playback-rate-menu {
 }
 
 .keyboard-shortcuts::-webkit-scrollbar-track {
-  background: #161b22;
+  background: var(--dialog-surface);
   border-radius: 8px;
 }
 
 .keyboard-shortcuts::-webkit-scrollbar-thumb {
-  background: #30363d;
+  background: var(--dialog-border);
   border-radius: 8px;
 }
 
 .keyboard-shortcuts::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
+  background: var(--dialog-strong-border);
 }
 
 .keyboard-shortcuts h1 {
   font-size: 28px;
   margin-top: 0;
   margin-bottom: 12px;
-  color: #fff;
+  color: var(--dialog-heading);
   font-weight: 600;
 }
 
@@ -306,10 +307,10 @@ media-playback-rate-menu {
 .category-title {
   font-size: 16px;
   font-weight: 600;
-  color: #58a6ff;
+  color: var(--dialog-accent);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #21262d;
+  border-bottom: 1px solid var(--dialog-inset);
 }
 
 .keyboard-shortcuts ul {
@@ -330,17 +331,17 @@ media-playback-rate-menu {
   justify-content: space-between;
   align-items: center;
   padding: 14px 18px;
-  background: #161b22;
-  border: 1px solid #30363d;
+  background: var(--dialog-surface);
+  border: 1px solid var(--dialog-border);
   border-radius: 8px;
   font-size: 14px;
-  color: #c9d1d9;
+  color: var(--dialog-text);
   transition: all 0.2s;
 }
 
 .keyboard-shortcuts code:hover {
-  background: #1c2128;
-  border-color: #58a6ff;
+  background: var(--dialog-hover);
+  border-color: var(--dialog-accent);
 }
 
 .key-binding {
@@ -352,10 +353,10 @@ media-playback-rate-menu {
 .key-binding .key {
   display: inline-block;
   padding: 4px 10px;
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--dialog-inset);
+  border: 1px solid var(--dialog-border);
   border-radius: 6px;
-  color: #c9d1d9;
+  color: var(--dialog-text);
   font:
     600 12px 'Monaco',
     'Courier New',
@@ -388,12 +389,12 @@ media-playback-rate-menu {
 #customize-shortcuts {
   display: inline-block;
   margin-bottom: 20px;
-  color: #58a6ff;
+  color: var(--dialog-accent);
   font-size: 14px;
 }
 
 .key-none {
-  color: #6e7681;
+  color: var(--dialog-secondary);
   font-style: italic;
 }
 
@@ -423,20 +424,20 @@ media-playback-rate-menu {
   width: min(680px, 95vw);
   max-height: 90vh;
   overflow: auto;
-  background: #0d1117;
-  border: 1px solid #30363d;
+  background: var(--dialog-page);
+  border: 1px solid var(--dialog-border);
   border-radius: 12px;
   box-shadow: 0 16px 64px rgba(0, 0, 0, 0.8);
   padding: 20px;
-  color: #c9d1d9;
+  color: var(--dialog-text);
   box-sizing: border-box;
 }
 
 .overlay-panel--error {
   width: min(760px, 96vw);
   max-height: 85vh;
-  border-color: #f85149;
-  color: #f0f6fc;
+  border-color: var(--dialog-error-border);
+  color: var(--dialog-heading);
   padding: 18px;
 }
 
@@ -450,9 +451,9 @@ media-playback-rate-menu {
 .overlay-btn {
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid #30363d;
-  background: #21262d;
-  color: #c9d1d9;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-inset);
+  color: var(--dialog-text);
   cursor: pointer;
 }
 
@@ -466,12 +467,12 @@ media-playback-rate-menu {
   font-size: 18px;
   font-weight: 700;
   margin-bottom: 10px;
-  color: #ff7b72;
+  color: var(--dialog-error);
 }
 
 .error-subtitle {
   font-size: 13px;
-  color: #c9d1d9;
+  color: var(--dialog-text);
   margin-bottom: 12px;
 }
 
@@ -479,9 +480,9 @@ media-playback-rate-menu {
   margin: 0;
   padding: 12px;
   border-radius: 8px;
-  border: 1px solid #30363d;
-  background: #161b22;
-  color: #f0f6fc;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-surface);
+  color: var(--dialog-heading);
   font-size: 13px;
   line-height: 1.45;
   max-height: 40vh;
@@ -491,7 +492,10 @@ media-playback-rate-menu {
 }
 
 .fatal-error {
-  color: white;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--dialog-page);
+  color: var(--dialog-heading);
   padding: 20px;
   font-family: sans-serif;
 }
@@ -499,19 +503,19 @@ media-playback-rate-menu {
 /* DRM prompt */
 .drm-title {
   margin: 0 0 10px;
-  color: #fff;
+  color: var(--dialog-heading);
   font-size: 20px;
 }
 
 .drm-hint {
   margin: 0 0 14px;
-  color: #8b949e;
+  color: var(--dialog-muted);
   font-size: 13px;
 }
 
 .drm-message {
   margin: 0 0 12px;
-  color: #e6edf3;
+  color: var(--dialog-field-text);
   font-size: 12px;
   white-space: pre-wrap;
 }
@@ -530,9 +534,9 @@ media-playback-rate-menu {
   box-sizing: border-box;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #30363d;
-  background: #161b22;
-  color: #e6edf3;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-surface);
+  color: var(--dialog-field-text);
 }
 
 .drm-header-row {
@@ -552,11 +556,11 @@ media-playback-rate-menu {
   gap: 8px;
   margin-bottom: 12px;
   font-size: 13px;
-  color: #8b949e;
+  color: var(--dialog-muted);
 }
 
 .drm-error {
   margin: 0 0 12px;
-  color: #ff7b72;
+  color: var(--dialog-error);
   font-size: 12px;
 }

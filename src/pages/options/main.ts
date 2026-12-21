@@ -31,7 +31,7 @@ import { formatRelativeTime, formatTime } from '../../lib/time';
 import { createIcon, createSpinner, toast } from '../../lib/ui-feedback';
 import { setupScrollSpy } from './scrollspy';
 import { setupShortcutEditor } from './shortcuts';
-import { setupThemeToggle } from './theme';
+import { setupTheme } from '../../lib/theme';
 
 const AUTO_SAVE_DEBOUNCE_MS = 300;
 const MAX_HISTORY_DISPLAY = 50;
@@ -564,7 +564,7 @@ function prioritizeSettingsSections(): void {
 
 async function init(): Promise<void> {
   prioritizeSettingsSections();
-  setupThemeToggle();
+  setupTheme();
   setupScrollSpy();
   await populateSettings();
 

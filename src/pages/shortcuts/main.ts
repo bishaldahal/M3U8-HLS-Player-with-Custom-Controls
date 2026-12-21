@@ -1,3 +1,4 @@
+import { setupTheme } from '../../lib/theme';
 import { ext } from '../../lib/browser';
 import {
   SHORTCUTS_KEY,
@@ -7,6 +8,8 @@ import {
   renderShortcuts,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
+
+setupTheme();
 
 const container = document.getElementById('shortcuts-container');
 const show = (bindings: ShortcutBindings) => container?.replaceChildren(renderShortcuts(bindings));

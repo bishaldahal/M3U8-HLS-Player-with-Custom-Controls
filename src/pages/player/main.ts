@@ -1,3 +1,4 @@
+import { setupTheme } from '../../lib/theme';
 import './player.css';
 import { ext } from '../../lib/browser';
 import {
@@ -260,6 +261,7 @@ function playStream(controller: HTMLElement, rawUrl: string): StreamVideoElement
 }
 
 async function init(): Promise<void> {
+  setupTheme();
   const controller = document.querySelector<HTMLElement>('media-controller');
   if (!controller) return;
   state.controller = controller;
