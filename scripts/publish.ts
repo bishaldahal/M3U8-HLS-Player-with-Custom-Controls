@@ -4,7 +4,7 @@
  *
  *   tsx scripts/publish.ts chrome | edge | firefox
  */
-import { createReadStream, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,7 @@ async function artifact(kind: 'chrome' | 'firefox' | 'source'): Promise<string> 
 async function publishChrome(): Promise<void> {
   const env = requireEnv(
     'CHROME_EXTENSION_ID',
+    'CHROME_PUBLISHER_ID',
     'CHROME_CLIENT_ID',
     'CHROME_CLIENT_SECRET',
     'CHROME_REFRESH_TOKEN',
@@ -39,11 +40,15 @@ async function publishChrome(): Promise<void> {
   const { default: chromeWebstoreUpload } = await import('chrome-webstore-upload');
   const store = chromeWebstoreUpload({
     extensionId: env.CHROME_EXTENSION_ID,
+    publisherId: env.CHROME_PUBLISHER_ID,
     clientId: env.CHROME_CLIENT_ID,
     clientSecret: env.CHROME_CLIENT_SECRET,
     refreshToken: env.CHROME_REFRESH_TOKEN,
   });
-  await store.uploadExisting(createReadStream(await artifact('chrome')));
+  const upload = await store.uploadExisting(await artifact('chrome'), undefined, 120);
+  if (upload.uploadState !== 'SUCCEEDED') {
+    throw new Error(`Chrome upload did not complete: ${upload.uploadState}`);
+  }
   await store.publish();
 }
 

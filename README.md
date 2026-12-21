@@ -61,7 +61,7 @@ You can remember these values per stream host. They are stored locally in your b
 
 ## Install from source
 
-You need Node.js 22 or later ([.nvmrc](.nvmrc)).
+You need Node.js 22.22.1 or later on the 22.x line, 24.x, or 26+ ([.nvmrc](.nvmrc)).
 
 ```bash
 git clone https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls.git

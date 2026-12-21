@@ -20,7 +20,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     modulePreload: false,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         player: resolve(root, 'player.html'),
         popup: resolve(root, 'popup.html'),
