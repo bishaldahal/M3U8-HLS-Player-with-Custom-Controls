@@ -13,6 +13,7 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 
 - Plays `.m3u8` (HLS via [hls.js](https://github.com/video-dev/hls.js)) and `.mpd` (DASH via [dash.js](https://github.com/Dash-Industry-Forum/dash.js)) links, including live streams
 - Opens stream links automatically when you click or navigate to them
+- Detects direct MP4, WebM, M4V, MOV and OGV files requested as media by a page. Paste a direct HTTP(S) file URL in the popup to play it manually. Playback depends on the browser's container and codec support. Regular video links still open normally. Detection skips file requests made with fetch or XHR to avoid listing individual stream segments.
 - Optional stream detection: lists the streams a page plays in the toolbar popup and opens them with the headers that page used
 - Per-host site headers (`Referer`, `Origin`, cookies...) for streams that only play on their own site
 - Live streams keep buffering while paused (configurable) and resume where you left off

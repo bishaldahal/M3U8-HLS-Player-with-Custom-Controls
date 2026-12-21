@@ -34,7 +34,7 @@ function handleStreamClick(event: MouseEvent): void {
 function showRedirectNotice(streamType: StreamType): void {
   const container = document.createElement('div');
   container.style.cssText =
-    'display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;background:#1a1a1a;color:white;';
+    'display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;color-scheme:light dark;background:Canvas;color:CanvasText;';
 
   const content = document.createElement('div');
   content.style.textAlign = 'center';

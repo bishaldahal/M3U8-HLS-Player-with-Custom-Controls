@@ -1,5 +1,4 @@
-import type { StreamType } from '../../lib/stream';
-import { safeUrlParse } from '../../lib/stream';
+import { isManifestType, safeUrlParse, type MediaType } from '../../lib/stream';
 import {
   buildNetworkFailureMessage,
   clearPlaybackErrorUI,
@@ -97,10 +96,13 @@ export function trackPlaybackResumePosition(video: HTMLVideoElement): void {
   });
 }
 
-export function createStreamElement(streamType: StreamType): StreamVideoElement {
-  const el = document.createElement(streamType === 'dash' ? 'dash-video' : 'hls-video');
+export function createStreamElement(streamType: MediaType): StreamVideoElement {
+  const tag = isManifestType(streamType) ? `${streamType}-video` : 'video';
+  const el = document.createElement(tag);
   el.setAttribute('slot', 'media');
-  el.setAttribute('crossorigin', '');
+  // Native playback can load cross-origin files without requiring a CORS response.
+  if (tag === 'video') el.setAttribute('playsinline', '');
+  else el.setAttribute('crossorigin', '');
   el.setAttribute('autoplay', '');
   return el as StreamVideoElement;
 }
@@ -108,10 +110,17 @@ export function createStreamElement(streamType: StreamType): StreamVideoElement 
 /** Must run before `src` is set so early load errors are captured. */
 export function setupPlaybackErrorHandlers(
   video: StreamVideoElement,
-  streamType: StreamType,
+  streamType: MediaType,
   sourceUrl: string,
 ): void {
   const label = streamType.toUpperCase();
+  if (!isManifestType(streamType)) {
+    video.addEventListener('error', () => {
+      if (video.error?.code === MediaError.MEDIA_ERR_ABORTED) return;
+      showPlaybackErrorUI(`${label} Playback Error`, getMediaErrorMessage(video.error));
+    });
+    return;
+  }
   const sourceHost = safeUrlParse(sourceUrl)?.host ?? '';
   const errors = createPlaybackErrorTracker(showPlaybackErrorUI);
   const startedAt = Date.now();

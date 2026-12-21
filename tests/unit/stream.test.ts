@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { detectStreamType, getUrlKey, parseStreamUrl, safeUrlParse } from '../../src/lib/stream';
+import {
+  detectMediaType,
+  detectStreamType,
+  getUrlKey,
+  parseStreamUrl,
+  safeUrlParse,
+} from '../../src/lib/stream';
 
 describe('detectStreamType', () => {
   it.each([
@@ -10,6 +16,7 @@ describe('detectStreamType', () => {
     ['https://cdn.example.com/vod/manifest.mpd#t=10', 'dash'],
   ])('detects %s as %s', (url, expected) => {
     expect(detectStreamType(url)).toBe(expected);
+    expect(detectMediaType(url, { webOnly: true })).toBe(expected);
   });
 
   it.each([
@@ -32,6 +39,17 @@ describe('parseStreamUrl', () => {
     );
     expect(title).toBe('My Show');
     expect(streamUrl).toBe('https://cdn.example.com/a.m3u8?token=1');
+  });
+
+  it.each([
+    ['sig=a%20b+%2b&bare&&x=~', null, 'sig=a%20b+%2b&bare&&x=~'],
+    ['sig=a%20b&ext%54itle=One+Two&&bare&extTitle=Other', 'One Two', 'sig=a%20b&&bare'],
+  ])('preserves other query fields and the fragment in %s', (query, title, expected) => {
+    const base = 'https://x.test/a.m3u8?';
+    expect(parseStreamUrl(base + query + '#t=10')).toEqual({
+      streamUrl: base + expected + '#t=10',
+      title,
+    });
   });
 
   it('returns a null title when absent', () => {
@@ -57,5 +75,36 @@ describe('safeUrlParse', () => {
   it('returns null instead of throwing', () => {
     expect(safeUrlParse('::')).toBeNull();
     expect(safeUrlParse('https://x.test')?.host).toBe('x.test');
+  });
+});
+
+it.each([
+  ['file:///videos/live.M3U8?token=test', 'hls'],
+  ['file:///videos/movie.mpd#t=10', 'dash'],
+])('preserves manifest detection for %s in the player', (url, expected) => {
+  expect(detectStreamType(url)).toBe(expected);
+  expect(detectMediaType(url)).toBe(expected);
+  expect(detectMediaType(url, { webOnly: true })).toBeNull();
+});
+
+describe('direct videos', () => {
+  it.each(['mp4', 'webm', 'mov', 'm4v', 'ogv'])(
+    'recognizes %s without intercepting links',
+    (type) => {
+      const url = `https://example.com/path/Clip.${type.toUpperCase()}?signature=Ab%2B#t=2`;
+      expect(detectMediaType(url)).toBe(type);
+      expect(detectMediaType(url, { webOnly: true })).toBe(type);
+      expect(detectStreamType(url)).toBeNull();
+    },
+  );
+
+  it.each([
+    'https://example.com/?url=file.mp4',
+    'https://example.com/file.m4s',
+    'blob:https://example.com/file.mp4',
+    'file:///movie.mp4',
+    'https://example.com/file.mp4/extra',
+  ])('ignores %s', (url) => {
+    expect(detectMediaType(url)).toBeNull();
   });
 });

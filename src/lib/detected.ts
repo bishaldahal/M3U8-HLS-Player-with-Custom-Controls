@@ -1,11 +1,11 @@
 import type { PlaylistInfo, Rendition } from './playlist';
 import { isValidHeaderName, isValidHeaderValue } from './site-headers';
-import type { StreamType } from './stream';
+import { isManifestType, type MediaType } from './stream';
 
-/** A stream manifest requested by a page's own player, with the headers it was sent with. */
+/** A manifest or video file requested by a page's own player, with the headers it was sent with. */
 export interface DetectedStream {
   url: string;
-  type: StreamType;
+  type: MediaType;
   headers: Record<string, string>;
   seenAt: number;
   /** What the HLS playlist turned out to be, once fetched. */
@@ -114,36 +114,57 @@ export function findMatchingStream(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-/** Adds or refreshes a detection; the newest URL and headers win since tokens expire. */
-export function addDetected(list: DetectedStream[], stream: DetectedStream): DetectedStream[] {
-  const key = streamKey(stream.url);
-  let index = list.findIndex((s) => s.url === stream.url);
-  if (index < 0) {
-    index = list.findIndex((s) => streamKey(s.url) === key && s.playlist !== undefined);
-  }
-  if (
-    index >= 0 &&
-    list[index]!.url !== stream.url &&
-    list.some((item) => {
-      const renditions = renditionsOf(item);
-      return (
-        renditions.some((rendition) => rendition.key === list[index]!.url) &&
-        renditions.some((rendition) => rendition.key === stream.url)
-      );
-    })
-  ) {
-    index = -1;
-  }
-  if (index >= 0) {
-    const next = [...list];
-    next[index] = { ...stream, playlist: stream.playlist ?? list[index]!.playlist };
-    return next;
-  }
-  return list.length >= MAX_DETECTED_PER_TAB ? list : [...list, stream];
-}
-
 const renditionsOf = (stream: DetectedStream) =>
   stream.playlist?.kind === 'master' ? stream.playlist.renditions : [];
+
+/** A changed query can be a new token or a distinct track advertised by a master. */
+function findRefreshIndex(list: DetectedStream[], url: string): number {
+  const exact = list.findIndex((item) => item.url === url);
+  if (exact >= 0) return exact;
+
+  const key = streamKey(url);
+  const index = list.findIndex(
+    (item) => item.playlist !== undefined && streamKey(item.url) === key,
+  );
+  if (index < 0) return -1;
+
+  const previousUrl = list[index].url;
+  const distinctTracks = list.some((item) => {
+    const tracks = renditionsOf(item);
+    return (
+      tracks.some((track) => track.key === previousUrl) && tracks.some((track) => track.key === url)
+    );
+  });
+  return distinctTracks ? -1 : index;
+}
+
+function oldestFileIndex(list: DetectedStream[]): number {
+  // Refreshes update seenAt in place, so array order does not indicate age.
+  let oldest = -1;
+  for (const [index, item] of list.entries()) {
+    if (isManifestType(item.type)) continue;
+    if (oldest < 0 || item.seenAt < list[oldest].seenAt) oldest = index;
+  }
+  return oldest;
+}
+
+/** Refresh existing entries first. At capacity only manifests can displace a file. */
+export function addDetected(list: DetectedStream[], stream: DetectedStream): DetectedStream[] {
+  const index = findRefreshIndex(list, stream.url);
+  if (index >= 0) {
+    const next = [...list];
+    next[index] = { ...stream, playlist: stream.playlist ?? list[index].playlist };
+    return next;
+  }
+  if (list.length < MAX_DETECTED_PER_TAB) return [...list, stream];
+  if (!isManifestType(stream.type)) return list;
+
+  const oldest = oldestFileIndex(list);
+  if (oldest < 0) return list;
+  const next = [...list];
+  next[oldest] = stream;
+  return next;
+}
 
 /** True when a full stream on the page already lists this playlist as one of its tracks. */
 export function isKnownTrack(list: DetectedStream[], url: string): boolean {

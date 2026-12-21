@@ -2,6 +2,7 @@ import { ext } from '../lib/browser';
 import {
   addDetected,
   findMatchingStream,
+  groupDetected,
   isKnownTrack,
   pickReplayHeaders,
   streamKey,
@@ -9,7 +10,7 @@ import {
 } from '../lib/detected';
 import { parsePlaylist } from '../lib/playlist';
 import { SETTINGS_KEY, loadSettings, type PlayerSettings } from '../lib/settings';
-import { detectStreamType } from '../lib/stream';
+import { detectMediaType, detectStreamType } from '../lib/stream';
 
 const sessionKey = (tabId: number) => `detected:${tabId}`;
 const ownOrigin = ext.runtime.getURL('').replace(/\/$/, '');
@@ -28,7 +29,7 @@ function updateTab(
     if (next === undefined) return;
     if (next === null) await ext.storage.session.remove(key);
     else await ext.storage.session.set({ [key]: next });
-    const count = next?.length ?? 0;
+    const count = next ? groupDetected(next).length : 0;
     await ext.action.setBadgeText({ tabId, text: count ? String(count) : '' });
   };
   const done = (writes.get(tabId) ?? Promise.resolve()).then(run).catch(() => {
@@ -115,7 +116,9 @@ function onRequest(details: chrome.webRequest.OnBeforeSendHeadersDetails): undef
   // Firefox reports the requesting page as originUrl instead of initiator.
   const initiator = details.initiator ?? (details as { originUrl?: string }).originUrl;
   if (initiator?.startsWith(ownOrigin)) return;
-  const type = detectStreamType(details.url);
+  // Fetch/XHR often loads individual MP4 segments for adaptive playback.
+  const type =
+    details.type === 'media' ? detectMediaType(details.url) : detectStreamType(details.url);
   if (!type) return;
   const { tabId } = details;
   const stream: DetectedStream = {
@@ -174,6 +177,9 @@ async function forgetAll(): Promise<void> {
 
 export function startStreamDetection(): void {
   if (!ext.storage.session) return;
+  // Blue stays distinct from the yellow toolbar artwork on light and dark toolbars.
+  void ext.action.setBadgeBackgroundColor({ color: '#1557b0' }).catch(() => {});
+  void ext.action.setBadgeTextColor?.({ color: '#ffffff' }).catch(() => {});
   ext.storage.session.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
 
   // Synchronous on startup so requests can wake the service worker; the setting is checked per hit.

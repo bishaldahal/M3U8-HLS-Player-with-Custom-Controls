@@ -18,8 +18,10 @@ const mocks = vi.hoisted(() => {
         getURL: (path: string) => `chrome-extension://test/${path}`,
         onMessage: event(),
         onInstalled: event(),
+        getManifest: () => ({ version: '2.2.0' }),
       },
       storage: {
+        local: { set: vi.fn(async () => {}) },
         session: {
           get: vi.fn(async (key: string | null) =>
             structuredClone(key === null ? session : { [key]: session[key] }),
@@ -33,7 +35,11 @@ const mocks = vi.hoisted(() => {
         },
         onChanged: event(),
       },
-      action: { setBadgeText: vi.fn(async () => {}) },
+      action: {
+        setBadgeText: vi.fn(async () => {}),
+        setBadgeTextColor: vi.fn(async () => {}),
+        setBadgeBackgroundColor: vi.fn(async () => {}),
+      },
       webRequest: { onBeforeSendHeaders: event() },
       webNavigation: { onCommitted: event(), onBeforeNavigate: event() },
       tabs: {
@@ -87,6 +93,18 @@ function message(command: Record<string, unknown>): Promise<unknown> {
   return new Promise((resolve) => listener(command, {}, resolve));
 }
 
+it('uses a contrasting toolbar badge and clears the count when detection stops', async () => {
+  const { action, storage } = mocks.ext;
+  expect(action.setBadgeBackgroundColor).toHaveBeenCalledWith({ color: '#1557b0' });
+  expect(action.setBadgeTextColor).toHaveBeenCalledWith({ color: '#ffffff' });
+  await detect(20, false);
+  const onChanged = storage.onChanged.addListener.mock.calls[0][0];
+  onChanged({ playerSettings: { newValue: { ...mocks.settings, detectStreams: false } } }, 'local');
+  await vi.waitFor(() =>
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 20, text: '' }),
+  );
+});
+
 describe('private stream detection', () => {
   it.each([false, true])(
     'detects private streams with history off, split context %s',
@@ -116,6 +134,24 @@ describe('private stream detection', () => {
       { url: 'https://video.test/regular.mpd', type: 'dash' },
     ]);
     expect(mocks.ext.action.setBadgeText).toHaveBeenCalledWith({ tabId: 10, text: '1' });
+  });
+
+  it('counts a master and its detected rendition as one toolbar item', async () => {
+    const url = 'https://video.test/live.m3u8';
+    const track = 'https://video.test/audio.m3u8';
+    mocks.session['detected:20'] = [
+      {
+        url,
+        type: 'hls',
+        headers: {},
+        seenAt: 1,
+        playlist: { kind: 'master', renditions: [{ key: track, kind: 'audio', label: 'English' }] },
+      },
+    ];
+    const onRequest = mocks.ext.webRequest.onBeforeSendHeaders.addListener.mock.calls[0][0];
+    onRequest({ tabId: 20, url: track, initiator: 'https://site.test' });
+    await vi.waitFor(async () => expect(await getDetected(20)).toHaveLength(2));
+    expect(mocks.ext.action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 20, text: '1' });
   });
 
   it('clears private detections on navigation and tab closure', async () => {
@@ -169,4 +205,28 @@ describe('private stream detection', () => {
       });
     },
   );
+});
+
+it('lists direct media once, ignores fetched segments and opens the signed file URL', async () => {
+  mocks.settings.inspectHlsPlaylists = true;
+  const [onRequest] = mocks.ext.webRequest.onBeforeSendHeaders.addListener.mock.calls[0];
+  const url = 'https://video.test/movie.mp4?signature=a%20b';
+  const request = { tabId: 20, initiator: 'https://site.test', type: 'media', url };
+  onRequest({ ...request, type: 'xmlhttprequest', url: 'https://video.test/init.mp4' });
+  onRequest(request);
+  onRequest(request);
+  await vi.waitFor(async () => expect(await getDetected(20)).toMatchObject([{ type: 'mp4', url }]));
+  expect(fetch).not.toHaveBeenCalled();
+  expect(await message({ command: 'PLAY_STREAM', tabId: 20, url })).toEqual({ success: true });
+  expect(mocks.ext.tabs.update).toHaveBeenCalledWith(100, {
+    url: `chrome-extension://test/player.html#${url}`,
+  });
+});
+
+it('starts the first review waiting period on install and leaves it alone on update', () => {
+  const [onInstalled] = mocks.ext.runtime.onInstalled.addListener.mock.calls[0];
+  onInstalled({ reason: 'install' });
+  expect(mocks.ext.storage.local.set).toHaveBeenCalledWith({ firstReviewAt: expect.any(Number) });
+  onInstalled({ reason: 'update', previousVersion: '2.1.0' });
+  expect(mocks.ext.storage.local.set).toHaveBeenCalledTimes(1);
 });

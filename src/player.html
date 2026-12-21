@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script src="/theme-init.js"></script>
+    <link rel="stylesheet" href="./lib/dialog-theme.css" />
     <title>HLS/DASH Player</title>
     <!-- Vendor web components (fetched by scripts/fetch-vendor.ts, not bundled) -->
     <script type="module" src="/vendor/hls-video-element.js"></script>
@@ -45,18 +47,31 @@
       </media-control-bar>
     </media-controller>
 
-    <div
-      class="keyboard-shortcuts"
-      id="keyboard-shortcuts"
-      role="dialog"
-      aria-label="Keyboard shortcuts"
-      hidden
-    >
+    <aside id="review-prompt" aria-labelledby="review-heading" aria-live="polite" hidden>
+      <h2 id="review-heading">
+        <img src="/icons/icon.svg" width="28" height="28" alt="" />Review this extension
+      </h2>
+      <button class="review-close" type="button" aria-label="Dismiss review invitation"></button>
+      <p>
+        Thank you for choosing this extension. I’m Bishal, and I develop and maintain this player
+        independently.
+      </p>
+      <p>
+        If you have a moment, an honest review would mean a lot to me. I’d love to hear what you
+        enjoy and what I could improve.
+      </p>
+      <div class="review-actions">
+        <a target="_blank" rel="noopener noreferrer">Leave a review</a>
+        <button type="button" class="review-decline">Not now</button>
+      </div>
+    </aside>
+
+    <dialog class="keyboard-shortcuts" id="keyboard-shortcuts" aria-label="Keyboard shortcuts">
       <h1>Keyboard Shortcuts</h1>
       <a href="options.html#shortcuts" id="customize-shortcuts" target="_blank">Customize</a>
-      <button id="close-shortcuts" type="button">Close</button>
+      <button id="close-shortcuts" autofocus type="button">Close</button>
       <div id="shortcuts-list"></div>
-    </div>
+    </dialog>
 
     <template id="drm-template">
       <div class="overlay overlay--drm" role="dialog" aria-modal="true" aria-labelledby="drm-title">

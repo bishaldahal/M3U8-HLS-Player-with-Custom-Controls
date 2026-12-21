@@ -12,7 +12,7 @@ function savedTheme(): Theme | null {
   }
 }
 
-export function setupThemeToggle(): void {
+export function setupTheme(): void {
   const systemLight = matchMedia('(prefers-color-scheme: light)');
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]');
 
@@ -35,5 +35,9 @@ export function setupThemeToggle(): void {
   systemLight.addEventListener('change', () => {
     if (!savedTheme()) apply(systemLight.matches ? 'light' : 'dark');
   });
-  apply(savedTheme() ?? (systemLight.matches ? 'light' : 'dark'));
+  const sync = () => apply(savedTheme() ?? (systemLight.matches ? 'light' : 'dark'));
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) sync();
+  });
+  sync();
 }

@@ -1,3 +1,4 @@
+import { setupTheme } from '../../lib/theme';
 import './player.css';
 import { ext } from '../../lib/browser';
 import {
@@ -8,7 +9,15 @@ import {
   type PlayerSettings,
   type SubtitleSettings,
 } from '../../lib/settings';
-import { detectStreamType, parseStreamUrl, safeUrlParse } from '../../lib/stream';
+import {
+  detectMediaType,
+  isManifestType,
+  parseStreamUrl,
+  safeUrlParse,
+  streamName,
+  SUPPORTED_MEDIA,
+  type MediaType,
+} from '../../lib/stream';
 import { buildCueCss } from '../../lib/subtitles';
 import { setupDashDrm } from './drm';
 import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './errors';
@@ -20,6 +29,7 @@ import {
   setupPlaybackErrorHandlers,
   trackPlaybackResumePosition,
 } from './media';
+import { setupReviewPrompt } from './review';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
 import type { StreamVideoElement } from './types';
@@ -215,17 +225,20 @@ function setupPlaybackPersistence(video: HTMLVideoElement): void {
   window.addEventListener('beforeunload', saveHistoryNow);
 }
 
-function playStream(controller: HTMLElement, rawUrl: string): StreamVideoElement | null {
+function playStream(
+  controller: HTMLElement,
+  rawUrl: string,
+  streamType: MediaType,
+): StreamVideoElement | null {
   try {
     clearPlaybackErrorUI();
     const { streamUrl, title } = parseStreamUrl(rawUrl);
-    const streamType = detectStreamType(streamUrl);
-    if (!streamType) throw new Error('Unsupported stream type. Only .m3u8 and .mpd are supported.');
 
     state.streamType = streamType;
     state.streamUrl = rawUrl;
-    state.streamTitle = title || 'Untitled Stream';
-    if (title) document.title = title;
+    const filename = isManifestType(streamType) ? null : streamName(streamUrl);
+    state.streamTitle = title || filename || 'Untitled Stream';
+    if (title || filename) document.title = state.streamTitle;
 
     const host = safeUrlParse(streamUrl)?.hostname;
     if (host) setSiteHeadersAction(() => void showSiteHeadersDialog(host));
@@ -260,6 +273,7 @@ function playStream(controller: HTMLElement, rawUrl: string): StreamVideoElement
 }
 
 async function init(): Promise<void> {
+  setupTheme();
   const controller = document.querySelector<HTMLElement>('media-controller');
   if (!controller) return;
   state.controller = controller;
@@ -269,8 +283,9 @@ async function init(): Promise<void> {
     showFatalError('No Stream URL', 'Please provide a stream URL in the hash fragment.');
     return;
   }
-  if (!detectStreamType(url)) {
-    showFatalError('Unsupported Stream URL', 'Only .m3u8 and .mpd streams are supported.');
+  const type = detectMediaType(url);
+  if (!type) {
+    showFatalError('Unsupported video URL', `Supported formats: ${SUPPORTED_MEDIA}.`);
     return;
   }
 
@@ -279,7 +294,7 @@ async function init(): Promise<void> {
     getResumePosition(url),
   ]);
 
-  const video = playStream(controller, url);
+  const video = playStream(controller, url, type);
   if (!video) return;
   state.video = video;
 
@@ -314,6 +329,7 @@ async function init(): Promise<void> {
   setupLiveTimeDisplay(video);
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video);
+  void setupReviewPrompt(video);
   setupKeyboard(controller);
   setupPlayerGestures(controller);
   video.focus();

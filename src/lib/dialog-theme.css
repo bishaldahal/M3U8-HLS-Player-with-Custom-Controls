@@ -1,0 +1,22 @@
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+:root {
+  --dialog-page: light-dark(#f3f4f6, #0d1117);
+  --dialog-surface: light-dark(#fff, #161b22);
+  --dialog-hover: light-dark(#f1f2f4, #1c2128);
+  --dialog-inset: light-dark(#eceef1, #21262d);
+  --dialog-border: light-dark(#c8cdd3, #30363d);
+  --dialog-strong-border: light-dark(#87909b, #484f58);
+  --dialog-text: light-dark(#24292f, #c9d1d9);
+  --dialog-muted: light-dark(#515c67, #8b949e);
+  --dialog-secondary: light-dark(#5f6873, #6e7681);
+  --dialog-accent: light-dark(#155fa7, #58a6ff);
+  --dialog-heading: light-dark(#171b21, #f0f6fc);
+  --dialog-error: light-dark(#a52822, #ff7b72);
+  --dialog-error-border: light-dark(#b33b35, #f85149);
+  --dialog-field-text: light-dark(#24292f, #e6edf3);
+}
