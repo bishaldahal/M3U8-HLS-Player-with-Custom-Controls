@@ -204,3 +204,19 @@ describe('private stream detection', () => {
     },
   );
 });
+
+it('lists direct media once, ignores fetched segments and opens the signed file URL', async () => {
+  mocks.settings.inspectHlsPlaylists = true;
+  const [onRequest] = mocks.ext.webRequest.onBeforeSendHeaders.addListener.mock.calls[0];
+  const url = 'https://video.test/movie.mp4?signature=a%20b';
+  const request = { tabId: 20, initiator: 'https://site.test', type: 'media', url };
+  onRequest({ ...request, type: 'xmlhttprequest', url: 'https://video.test/init.mp4' });
+  onRequest(request);
+  onRequest(request);
+  await vi.waitFor(async () => expect(await getDetected(20)).toMatchObject([{ type: 'mp4', url }]));
+  expect(fetch).not.toHaveBeenCalled();
+  expect(await message({ command: 'PLAY_STREAM', tabId: 20, url })).toEqual({ success: true });
+  expect(mocks.ext.tabs.update).toHaveBeenCalledWith(100, {
+    url: `chrome-extension://test/player.html#${url}`,
+  });
+});

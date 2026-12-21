@@ -1,4 +1,4 @@
-import type { StreamType } from '../../lib/stream';
+import type { MediaType } from '../../lib/stream';
 import type { StreamVideoElement } from './types';
 
 export const state = {
@@ -6,7 +6,7 @@ export const state = {
   video: null as StreamVideoElement | null,
   /** media-chrome's `mediastreamtype` attribute: 'live' | 'on-demand' | null. */
   mediaStreamType: null as string | null,
-  streamType: null as StreamType | null,
+  streamType: null as MediaType | null,
   isPlaybackSpeedLocked: false,
   playbackRateBeforeLongPress: undefined as number | undefined,
   resumePositionSeconds: undefined as number | undefined,

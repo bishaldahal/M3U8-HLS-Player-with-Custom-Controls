@@ -10,7 +10,7 @@ import {
 } from '../lib/detected';
 import { parsePlaylist } from '../lib/playlist';
 import { SETTINGS_KEY, loadSettings, type PlayerSettings } from '../lib/settings';
-import { detectStreamType } from '../lib/stream';
+import { detectMediaType, detectStreamType } from '../lib/stream';
 
 const sessionKey = (tabId: number) => `detected:${tabId}`;
 const ownOrigin = ext.runtime.getURL('').replace(/\/$/, '');
@@ -116,7 +116,9 @@ function onRequest(details: chrome.webRequest.OnBeforeSendHeadersDetails): undef
   // Firefox reports the requesting page as originUrl instead of initiator.
   const initiator = details.initiator ?? (details as { originUrl?: string }).originUrl;
   if (initiator?.startsWith(ownOrigin)) return;
-  const type = detectStreamType(details.url);
+  // Fetch/XHR often loads individual MP4 segments for adaptive playback.
+  const type =
+    details.type === 'media' ? detectMediaType(details.url) : detectStreamType(details.url);
   if (!type) return;
   const { tabId } = details;
   const stream: DetectedStream = {

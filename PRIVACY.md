@@ -7,15 +7,15 @@ The extension does not collect, transmit or sell any personal data. It contains 
 The following is kept in your browser's local extension storage and never leaves your device:
 
 - **Settings**: player preferences such as volume, playback speed and subtitle style.
-- **Watch history**: stream URLs, titles and playback positions, used for resume. History is on by default in regular windows and off by default in private windows. **Save history in private/incognito windows** is unchecked by default in Settings; checking it explicitly permits private playback to use the same saved history as regular playback, provided watch history is enabled. Turning watch history off stops saving and automatic resume in all windows without deleting existing entries, which you can clear separately. Existing saved preferences are preserved on upgrade.
+- **Watch history**: video and stream URLs, titles and playback positions, used for resume. History is on by default in regular windows and off by default in private windows. **Save history in private/incognito windows** is unchecked by default in Settings; checking it explicitly permits private playback to use the same saved history as regular playback, provided watch history is enabled. Turning watch history off stops saving and automatic resume in all windows without deleting existing entries, which you can clear separately. Existing saved preferences are preserved on upgrade.
 - **DRM settings** (optional): license URLs, request headers and robustness values you choose to remember, stored per stream host.
 - **Site headers** (optional): request headers such as `Referer` and `Origin` for a stream host, either entered by you or, if you turn on **Remember the page a stream link was opened from** (off by default), saved from the page a stream link was clicked on. You can edit or remove any entry on the options page.
 
 ## Stream detection (on by default)
 
-While **Detect streams on pages** is on, the extension notices when a page requests an `.m3u8` or `.mpd` file and keeps:
+While **Detect videos and streams on pages** is on, the extension notices requests for HLS and DASH manifests and direct video files requested as media (MP4, WebM, M4V, MOV and OGV). It keeps:
 
-- the stream URL
+- the video or stream URL
 - the request headers the page sent with it, which can include cookies and authorization tokens
 - if you turn on **Advanced HLS detection**, which qualities and audio tracks an `.m3u8` playlist lists. This sends one additional request to each detected playlist on the same host the page used.
 
@@ -31,11 +31,11 @@ Private players do not save or resume watch history by default. Stream detection
 
 The extension only contacts:
 
-- the stream URLs you open, to play them
+- the video or stream URLs you open, to play them
 - HLS playlists a page has just requested, once each, if you turn on playlist inspection
 - DRM license servers you configure yourself
 
-When it plays a stream, the extension adds the site headers or detected headers above to requests made by its own player tab only. Pages you visit are never modified.
+When it plays a video or stream, the extension adds the site headers or detected headers above to requests made by its own player tab only. Pages you visit are never modified.
 
 ## Permissions
 

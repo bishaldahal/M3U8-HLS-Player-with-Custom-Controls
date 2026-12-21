@@ -336,7 +336,7 @@ function renderHistory(): void {
     empty.className = 'history-empty';
     empty.textContent = query
       ? `No streams match “${dom.historySearch.value.trim()}”`
-      : 'No saved streams';
+      : 'No saved videos';
     dom.historyList.replaceChildren(empty);
     return;
   }

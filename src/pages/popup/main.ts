@@ -4,7 +4,13 @@ import { ext } from '../../lib/browser';
 import { groupDetected, type DetectedGroup, type DetectedStream } from '../../lib/detected';
 import type { MediaKind, Rendition } from '../../lib/playlist';
 import { loadHistory, loadSettings, saveSettings, type HistoryEntry } from '../../lib/settings';
-import { detectStreamType, safeUrlParse } from '../../lib/stream';
+import {
+  detectMediaType,
+  isManifestType,
+  safeUrlParse,
+  streamName,
+  SUPPORTED_MEDIA,
+} from '../../lib/stream';
 import { formatRelativeTime, formatTime } from '../../lib/time';
 import { toast } from '../../lib/ui-feedback';
 import { setupTheme } from '../../lib/theme';
@@ -94,29 +100,19 @@ function streamActions(item: HTMLButtonElement, url: string, name: string): HTML
   play.append(actionIcon('play'));
   item.prepend(play);
   const copy = el('button', 'copy-link', 'Copy');
-  copy.title = 'Copy stream URL';
-  copy.setAttribute('aria-label', `Copy stream URL for ${name}`);
+  copy.title = 'Copy video URL';
+  copy.setAttribute('aria-label', `Copy video URL for ${name}`);
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success('Stream URL copied');
+      toast.success('Video URL copied');
     } catch {
-      toast.error('Could not copy the stream URL');
+      toast.error('Could not copy the video URL');
     }
   });
   const row = el('div', 'stream-actions');
   row.append(item, copy);
   return row;
-}
-
-function streamName(url: string): string {
-  const { pathname } = new URL(url);
-  const filename = pathname.split('/').pop() || pathname;
-  try {
-    return decodeURIComponent(filename);
-  } catch {
-    return filename;
-  }
 }
 
 function qualityRange(renditions: Rendition[]): string | null {
@@ -219,7 +215,9 @@ function renderDetectedItem({ stream, tracks }: DetectedGroup, tabId: number): H
   const name = streamName(stream.url);
   const { mediaKind, detail } = summarize(stream);
   const badge = MEDIA_LABEL[mediaKind];
-  const mediaDescription = MEDIA_DESCRIPTION[mediaKind];
+  const mediaDescription = isManifestType(stream.type)
+    ? MEDIA_DESCRIPTION[mediaKind]
+    : 'Video file';
   const headerCount = Object.keys(stream.headers).length;
   item.title = stream.url;
   item.setAttribute(
@@ -270,7 +268,7 @@ async function renderDetected(): Promise<void> {
   list.replaceChildren();
   count.textContent = '';
   if (!enabled) {
-    hint.textContent = 'Stream detection is off.';
+    hint.textContent = 'Video detection is off.';
     return;
   }
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
@@ -280,7 +278,7 @@ async function renderDetected(): Promise<void> {
       : ((await ext.runtime.sendMessage({ command: 'GET_DETECTED', tabId: tab.id })) as
           DetectedStream[] | undefined);
   if (!streams?.length) {
-    hint.textContent = 'No streams yet. Play a video, then reopen this popup.';
+    hint.textContent = 'No videos yet. Play a video, then reopen this popup.';
     return;
   }
   const groups = groupDetected(streams);
@@ -324,7 +322,7 @@ async function renderHistory(): Promise<void> {
   try {
     const history = await loadHistory();
     if (history.length === 0) {
-      list.replaceChildren(emptyMessage('No recent streams'));
+      list.replaceChildren(emptyMessage('No recent videos'));
       return;
     }
     const items = history.slice(0, RECENT_COUNT).map(renderHistoryItem);
@@ -366,9 +364,10 @@ function bindStreamForm(): void {
   $<HTMLFormElement>('open-stream').addEventListener('submit', (event) => {
     event.preventDefault();
     const url = input.value.trim();
-    const parsed = safeUrlParse(url);
-    if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || !detectStreamType(url)) {
-      input.setCustomValidity('Enter an HTTP or HTTPS link to a .m3u8 or .mpd stream.');
+    if (!detectMediaType(url, { webOnly: true })) {
+      input.setCustomValidity(
+        `Enter an HTTP or HTTPS link to one of these formats: ${SUPPORTED_MEDIA}.`,
+      );
       input.reportValidity();
       return;
     }

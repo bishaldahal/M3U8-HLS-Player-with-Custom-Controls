@@ -87,7 +87,11 @@ describe('detected list', () => {
         ],
       },
     };
-    let list = addDetected([master], stream('https://cdn.test/audio.m3u8?lang=en'));
+    // Once inspected, a track is eligible for token refresh. The master still distinguishes languages.
+    let list = addDetected([master], {
+      ...stream('https://cdn.test/audio.m3u8?lang=en'),
+      playlist: { kind: 'media', mediaKind: 'audio' },
+    });
     list = addDetected(list, stream('https://cdn.test/audio.m3u8?lang=es'));
     expect(list.map((item) => item.url)).toEqual([
       master.url,
@@ -116,6 +120,34 @@ describe('detected list', () => {
     });
     expect(list).toHaveLength(2);
     expect(list[1]).toMatchObject({ headers: { Authorization: 'new' }, seenAt: 2 });
+  });
+
+  it('keeps incoming manifests by replacing the least recently seen files at capacity', () => {
+    const files = Array.from({ length: MAX_DETECTED_PER_TAB }, (_, i): DetectedStream => ({
+      ...stream(`https://cdn.test/${i}.mp4`, i),
+      type: 'mp4',
+    }));
+    const refreshed = addDetected(files, { ...files[0], seenAt: 100 });
+    const hls = stream('https://cdn.test/live.m3u8');
+    const dash: DetectedStream = { ...stream('https://cdn.test/live.mpd'), type: 'dash' };
+    const list = addDetected(addDetected(refreshed, hls), dash);
+
+    expect(list).toHaveLength(MAX_DETECTED_PER_TAB);
+    expect(list).toContainEqual(hls);
+    expect(list).toContainEqual(dash);
+    expect(list).toContainEqual(refreshed[0]);
+    expect(list).not.toContainEqual(files[1]);
+    expect(list).not.toContainEqual(files[2]);
+    expect(addDetected(list, files[1])).toEqual(list);
+  });
+
+  it('refreshes existing files without evicting any other entry at capacity', () => {
+    const file: DetectedStream = { ...stream('https://cdn.test/clip.webm'), type: 'webm' };
+    const manifests = Array.from({ length: MAX_DETECTED_PER_TAB - 1 }, (_, i) =>
+      stream(`https://cdn.test/${i}.m3u8`),
+    );
+    const updated = { ...file, seenAt: 42, headers: { Token: 'updated' } };
+    expect(addDetected([file, ...manifests], updated)).toEqual([updated, ...manifests]);
   });
 
   it('caps the list per tab', () => {

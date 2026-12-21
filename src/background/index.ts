@@ -9,7 +9,7 @@ import {
   loadSiteHeaders,
   upsertSiteHeaders,
 } from '../lib/site-headers';
-import { detectStreamType, safeUrlParse, type StreamType } from '../lib/stream';
+import { detectMediaType, detectStreamType, safeUrlParse, type MediaType } from '../lib/stream';
 import { isFeatureUpdate } from '../lib/version';
 import { findDetected, getDetected, startStreamDetection } from './detect';
 
@@ -19,7 +19,7 @@ const WHATS_NEW_URL = 'https://extension.bishalbabudahal.com.np/#whats-new';
 interface PlayMessage {
   command?: string;
   url?: string;
-  streamType?: StreamType;
+  streamType?: MediaType;
   /** Replace the sender tab (the tab itself is the manifest) instead of opening a new one. */
   replaceTab?: boolean;
   /** Tab the stream was detected in (popup requests). */
@@ -161,7 +161,7 @@ ext.runtime.onMessage.addListener((message: PlayMessage, sender, sendResponse) =
   if (!message?.url) return;
 
   if (message.command === 'PLAY_STREAM') {
-    const streamType = message.streamType ?? detectStreamType(message.url);
+    const streamType = message.streamType ?? detectMediaType(message.url);
     if (!streamType) {
       sendResponse({ success: false, error: 'Unsupported stream type' });
       return;

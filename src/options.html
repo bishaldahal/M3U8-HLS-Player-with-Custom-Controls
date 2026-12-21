@@ -437,22 +437,24 @@
 
               <div class="setting-group">
                 <div class="toggle-row">
-                  <label class="toggle-label" for="detect-streams">Detect streams on pages</label>
+                  <label class="toggle-label" for="detect-streams"
+                    >Detect videos and streams on pages</label
+                  >
                   <label class="toggle-switch">
                     <input
                       type="checkbox"
                       id="detect-streams"
-                      aria-label="Detect streams that pages load"
+                      aria-label="Detect videos and streams that pages load"
                       aria-describedby="detect-streams-hint"
                     />
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
                 <span class="setting-hint" id="detect-streams-hint"
-                  >On by default. Lists the streams a page plays in the toolbar popup, so you can
-                  open them here with the headers the page used (Referer, cookies, tokens). Captured
-                  headers stay in memory, are only sent from the player tab, and are cleared when
-                  you leave the page or turn this off.</span
+                  >On by default. Lists HLS and DASH streams and direct MP4, WebM, M4V, MOV and OGV
+                  video requests in the popup. You can open them here with the headers the page used
+                  (Referer, cookies, tokens). Captured headers stay in memory, are only sent from
+                  the player tab, and are cleared when you leave the page or turn this off.</span
                 >
               </div>
 
@@ -515,7 +517,7 @@
         <section class="card" id="history">
           <div class="card-header">
             <h2 class="card-title">Watch history</h2>
-            <p class="card-desc">Pin streams to keep them; pinned items can't be deleted.</p>
+            <p class="card-desc">Pin videos to keep them when you clear history.</p>
           </div>
           <div class="card-body">
             <div class="setting-group">
