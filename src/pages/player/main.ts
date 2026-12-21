@@ -15,7 +15,7 @@ import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './er
 import { setupGestures } from './gestures';
 import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
 import { setupKeyboard } from './keyboard';
-import { createStreamElement, setupPlaybackErrorHandlers } from './media';
+import { createStreamElement, preserveDashCatchUp, setupPlaybackErrorHandlers } from './media';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
 import type { StreamVideoElement } from './types';
@@ -240,6 +240,13 @@ function playStream(controller: HTMLElement, rawUrl: string): StreamVideoElement
 
     const video = createStreamElement(streamType);
     setupPlaybackErrorHandlers(video, streamType, streamUrl);
+    if (streamType === 'dash') {
+      video.addEventListener(
+        'loadedmetadata',
+        () => preserveDashCatchUp(video, Number(controller.getAttribute('liveedgeoffset'))),
+        { once: true },
+      );
+    }
     video.setAttribute('src', streamUrl);
     controller.appendChild(video);
 

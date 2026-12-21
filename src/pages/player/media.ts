@@ -31,6 +31,22 @@ export async function waitForMediaApi(
   return video.api;
 }
 
+/** dash-video-element requests an immediate buffer replacement on every manual quality change. */
+export function preserveDashCatchUp(video: StreamVideoElement, liveEdgeOffset: number): void {
+  const api = video.api;
+  const select = api?.setRepresentationForTypeById;
+  if (!api || !select) return;
+  api.setRepresentationForTypeById = (type, id, forceReplace) => {
+    if (forceReplace && type === 'video' && api.isDynamic?.()) {
+      const window = api.getDvrWindow?.();
+      if (window && window.end - video.currentTime > liveEdgeOffset) {
+        return select.call(api, type, id, false);
+      }
+    }
+    return select.call(api, type, id, forceReplace);
+  };
+}
+
 export function createStreamElement(streamType: StreamType): StreamVideoElement {
   const el = document.createElement(streamType === 'dash' ? 'dash-video' : 'hls-video');
   el.setAttribute('slot', 'media');
