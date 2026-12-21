@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     branches: [master]
+    # Mixed pushes and release-please version bumps still trigger a release check.
+    paths-ignore:
+      - '.github/**'
+      - '*.md'
+      - 'docs/**'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
