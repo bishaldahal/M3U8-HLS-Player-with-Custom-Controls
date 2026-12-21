@@ -68,7 +68,6 @@ export function setupGestures(controller: HTMLElement): void {
   let start: { x: number; y: number; id: number } | null = null;
   let moved = false;
   let longPressTimer: ReturnType<typeof setTimeout> | undefined;
-  let longPressRate: number | null = null;
   let pendingTap: ReturnType<typeof setTimeout> | undefined;
   let seekChain: { side: TapZone; total: number; until: number } | null = null;
   const hideTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -103,9 +102,9 @@ export function setupGestures(controller: HTMLElement): void {
 
   const endLongPress = () => {
     clearTimeout(longPressTimer);
-    if (longPressRate === null) return false;
-    if (state.video) state.video.playbackRate = longPressRate;
-    longPressRate = null;
+    if (state.rateBeforeLongPress === undefined) return false;
+    if (state.video) state.video.playbackRate = state.rateBeforeLongPress;
+    state.rateBeforeLongPress = undefined;
     rateBadge.hidden = true;
     return true;
   };
@@ -143,8 +142,8 @@ export function setupGestures(controller: HTMLElement): void {
     clearTimeout(longPressTimer);
     longPressTimer = setTimeout(() => {
       const video = state.video;
-      if (!video || video.paused || moved) return;
-      longPressRate = video.playbackRate;
+      if (!video || video.paused || moved || state.rateBeforeLongPress !== undefined) return;
+      state.rateBeforeLongPress = video.playbackRate;
       video.playbackRate = LONG_PRESS_RATE;
       rateBadge.hidden = false;
     }, LONG_PRESS_MS);
@@ -155,7 +154,7 @@ export function setupGestures(controller: HTMLElement): void {
     event.stopPropagation();
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_TOLERANCE_PX) {
       moved = true;
-      if (longPressRate === null) clearTimeout(longPressTimer);
+      if (state.rateBeforeLongPress === undefined) clearTimeout(longPressTimer);
     }
   });
 
@@ -183,7 +182,7 @@ export function setupGestures(controller: HTMLElement): void {
   });
 
   layer.addEventListener('contextmenu', (event) => {
-    if (longPressRate !== null || window.matchMedia('(pointer: coarse)').matches) {
+    if (state.rateBeforeLongPress !== undefined || window.matchMedia('(pointer: coarse)').matches) {
       event.preventDefault();
     }
   });

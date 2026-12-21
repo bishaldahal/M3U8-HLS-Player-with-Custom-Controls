@@ -179,7 +179,7 @@ function setupPersistence(video: HTMLVideoElement): void {
     prefsTimer = setTimeout(() => {
       written.volume = video.volume;
       written.muted = video.muted;
-      written.playbackRate = video.playbackRate;
+      written.playbackRate = state.rateBeforeLongPress ?? video.playbackRate;
       void saveSettings({ ...written }).catch(console.error);
     }, MEDIA_PREFS_SAVE_DEBOUNCE_MS);
   };
@@ -195,7 +195,10 @@ function setupPersistence(video: HTMLVideoElement): void {
       next[key] !== prev?.[key] && next[key] !== written[key];
     if (external('volume')) video.volume = next.volume;
     if (external('muted')) video.muted = next.muted;
-    if (external('playbackRate')) video.playbackRate = next.playbackRate;
+    if (external('playbackRate')) {
+      if (state.rateBeforeLongPress !== undefined) state.rateBeforeLongPress = next.playbackRate;
+      else video.playbackRate = next.playbackRate;
+    }
     if (next.subtitlesEnabled) applySubtitleStyles(next.subtitleSettings);
     else subtitleTracks(video).forEach((t) => (t.mode = 'disabled'));
   });
