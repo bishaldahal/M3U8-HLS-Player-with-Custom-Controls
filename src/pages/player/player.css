@@ -234,7 +234,17 @@ media-playback-rate-menu {
 }
 
 @media (pointer: coarse) and (max-width: 480px) {
+  media-control-bar {
+    flex-wrap: wrap;
+  }
+
+  media-time-range {
+    flex-basis: 100%;
+    min-height: 32px;
+  }
+
   media-time-display {
+    margin-right: auto;
     padding-inline: 4px;
     font-size: 13px;
   }
