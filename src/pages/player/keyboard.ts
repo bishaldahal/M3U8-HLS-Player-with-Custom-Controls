@@ -1,14 +1,11 @@
-import { ext } from '../../lib/browser';
 import {
   NO_REPEAT_ACTIONS,
-  SHORTCUTS_KEY,
   buildKeyMap,
   defaultBindings,
-  loadShortcutBindings,
   nextPlaybackRate,
-  parseStoredBindings,
   renderShortcuts,
   type ShortcutAction,
+  watchShortcutBindings,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
 import { getLivePositionForPlayableFraction, getMergedLivePlaybackRanges } from './live-timeline';
@@ -197,7 +194,7 @@ function handlePlayerKey(event: KeyboardEvent, controller: HTMLElement): void {
 }
 
 export function setupKeyboard(controller: HTMLElement): void {
-  const modal = document.getElementById('keyboard-shortcuts')!;
+  const modal = document.querySelector<HTMLDialogElement>('#keyboard-shortcuts')!;
   const list = document.getElementById('shortcuts-list')!;
 
   const applyBindings = (bindings: ShortcutBindings) => {
@@ -205,25 +202,15 @@ export function setupKeyboard(controller: HTMLElement): void {
     list.replaceChildren(renderShortcuts(bindings));
   };
   applyBindings(defaultBindings());
-  void loadShortcutBindings().then(applyBindings);
-  ext?.storage?.onChanged?.addListener((changes, areaName) => {
-    if (areaName === 'local' && changes[SHORTCUTS_KEY]) {
-      applyBindings(parseStoredBindings(changes[SHORTCUTS_KEY].newValue));
-    }
-  });
+  void watchShortcutBindings(applyBindings);
 
   // Our handler owns every key, so media-chrome's built-in hotkeys must not fire as well.
   controller.setAttribute('nohotkeys', '');
   (controller as HTMLElement & { disableHotkeys?: () => void }).disableHotkeys?.();
 
-  const setModalOpen = (open: boolean) => {
-    modal.hidden = !open;
-  };
-
   document.addEventListener('keydown', (event) => {
     if (isDrmPopupOpen() || isTypingInInput(event.target)) return;
-    if (event.key === 'Escape') setModalOpen(false);
-    else if (
+    if (
       !event.ctrlKey &&
       !event.altKey &&
       !event.metaKey &&
@@ -231,9 +218,10 @@ export function setupKeyboard(controller: HTMLElement): void {
       keyMap.get(event.key) === 'toggleShortcuts'
     ) {
       event.preventDefault();
-      setModalOpen(Boolean(modal.hidden));
+      if (modal.open) modal.close();
+      else if (!document.querySelector('.overlay')) modal.showModal();
     } else if (
-      modal.hidden &&
+      !modal.open &&
       (event.target === document.body || event.target === document.documentElement) &&
       !document.querySelector('.overlay')
     ) {
@@ -242,7 +230,7 @@ export function setupKeyboard(controller: HTMLElement): void {
     }
   });
 
-  document.getElementById('close-shortcuts')!.addEventListener('click', () => setModalOpen(false));
+  document.getElementById('close-shortcuts')!.addEventListener('click', () => modal.close());
 
   controller.addEventListener('keydown', (event) => handlePlayerKey(event, controller));
 }

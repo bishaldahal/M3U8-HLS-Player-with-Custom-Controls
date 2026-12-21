@@ -47,18 +47,12 @@
       </media-control-bar>
     </media-controller>
 
-    <div
-      class="keyboard-shortcuts"
-      id="keyboard-shortcuts"
-      role="dialog"
-      aria-label="Keyboard shortcuts"
-      hidden
-    >
+    <dialog class="keyboard-shortcuts" id="keyboard-shortcuts" aria-label="Keyboard shortcuts">
       <h1>Keyboard Shortcuts</h1>
       <a href="options.html#shortcuts" id="customize-shortcuts" target="_blank">Customize</a>
-      <button id="close-shortcuts" type="button">Close</button>
+      <button id="close-shortcuts" autofocus type="button">Close</button>
       <div id="shortcuts-list"></div>
-    </div>
+    </dialog>
 
     <template id="drm-template">
       <div class="overlay overlay--drm" role="dialog" aria-modal="true" aria-labelledby="drm-title">

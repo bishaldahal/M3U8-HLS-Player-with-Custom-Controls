@@ -1,12 +1,21 @@
 body {
+  margin: 0;
   background-color: black;
 }
 
 media-controller {
   color-scheme: dark;
-  width: 97vw;
-  height: 97vh;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+}
+
+/* Keep keyboard focus indicators on the controls, off the video surface. */
+media-controller:focus,
+media-controller > [slot='media']:focus {
+  outline: none;
 }
 
 media-captions-menu-button {
@@ -131,16 +140,6 @@ media-time-range {
 
 /* Phones and tablets */
 @media (pointer: coarse) {
-  body {
-    margin: 0;
-  }
-
-  media-controller {
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-  }
-
   media-control-bar {
     --media-control-height: 28px;
     --media-button-icon-width: 28px;
@@ -171,47 +170,6 @@ media-time-range {
 
   media-loading-indicator {
     position: absolute;
-  }
-}
-
-@media (max-width: 600px) {
-  .keyboard-shortcuts {
-    padding: 20px 16px;
-    width: 96vw;
-  }
-
-  .keyboard-shortcuts h1 {
-    font-size: 22px;
-    padding-right: 90px;
-  }
-
-  #close-shortcuts {
-    top: 14px;
-    right: 14px;
-  }
-
-  .overlay {
-    padding: 8px;
-  }
-
-  .overlay-panel {
-    padding: 16px;
-  }
-
-  .drm-header-row {
-    grid-template-columns: 1fr auto;
-  }
-
-  .drm-header-row input:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .overlay-actions {
-    flex-wrap: wrap;
-  }
-
-  .overlay-actions .overlay-btn {
-    flex: 1 1 auto;
   }
 }
 
@@ -253,6 +211,7 @@ media-playback-rate-menu {
 
 /* Keyboard shortcuts modal */
 .keyboard-shortcuts {
+  margin: 0;
   padding: 40px;
   width: 90vw;
   max-width: 1000px;
@@ -270,8 +229,8 @@ media-playback-rate-menu {
   box-sizing: border-box;
 }
 
-.keyboard-shortcuts[hidden] {
-  display: none;
+.keyboard-shortcuts::backdrop {
+  background: transparent;
 }
 
 .keyboard-shortcuts::-webkit-scrollbar {
@@ -330,6 +289,7 @@ media-playback-rate-menu {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   padding: 14px 18px;
   background: var(--dialog-surface);
   border: 1px solid var(--dialog-border);
@@ -346,6 +306,8 @@ media-playback-rate-menu {
 
 .key-binding {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
 }
@@ -563,4 +525,54 @@ media-playback-rate-menu {
   margin: 0 0 12px;
   color: var(--dialog-error);
   font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .keyboard-shortcuts {
+    padding: 20px 16px;
+    width: 96vw;
+  }
+
+  .keyboard-shortcuts h1 {
+    font-size: 22px;
+    padding-right: 90px;
+  }
+
+  .keyboard-shortcuts code {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .key-binding {
+    justify-content: flex-start;
+  }
+
+  #close-shortcuts {
+    top: 14px;
+    right: 14px;
+  }
+
+  .overlay {
+    padding: 8px;
+  }
+
+  .overlay-panel {
+    padding: 16px;
+  }
+
+  .drm-header-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .drm-header-row input:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .overlay-actions {
+    flex-wrap: wrap;
+  }
+
+  .overlay-actions .overlay-btn {
+    flex: 1 1 auto;
+  }
 }
