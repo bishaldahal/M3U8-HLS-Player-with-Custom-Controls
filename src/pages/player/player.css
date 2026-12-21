@@ -34,7 +34,7 @@ media-time-range {
   position: relative;
   align-self: stretch;
   flex-grow: 1;
-  touch-action: manipulation;
+  touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -88,15 +88,30 @@ media-time-range {
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 14px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 75%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 20%);
   color: #fff;
   font:
-    600 14px system-ui,
+    600 13px system-ui,
     sans-serif;
   line-height: 1.2;
   pointer-events: none;
+}
+
+.rate-feedback.ready-to-release {
+  background: #fff;
+  color: #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rate-feedback {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
 }
 
 .rate-feedback[hidden] {
