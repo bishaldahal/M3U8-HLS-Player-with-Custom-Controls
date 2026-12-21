@@ -18,6 +18,7 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 - Live streams keep buffering while paused (configurable) and resume where you left off
 - Controls built on [media-chrome](https://github.com/muxinc/media-chrome), plus keyboard shortcuts
 - Picture-in-Picture, frame-by-frame navigation, playback speed from 0.1× to 10×
+- Hold the video with a finger or the left mouse button for 2× playback. Pull down until the prompt turns white, then release to lock 2×. Pull down and release again to restore your previous speed. The lock only affects the current player.
 - Subtitle styling: size, color, background, font and edge style
 - Watch history with resume, pinning and renaming (on by default in regular windows, off in private windows)
 - Widevine license configuration for DASH DRM on Chromium browsers

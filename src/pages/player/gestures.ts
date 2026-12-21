@@ -8,6 +8,8 @@ const DOUBLE_TAP_MS = 280;
 const SEEK_CHAIN_MS = 800;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_PLAYBACK_RATE = 2;
+const SPEED_FEEDBACK_DURATION_MS = 2000;
+const SPEED_LOCK_DISTANCE_PX = 48;
 const MOVE_TOLERANCE_PX = 12;
 
 export function getTapZone(tapOffsetX: number, playerWidth: number): TapZone {
@@ -68,7 +70,10 @@ export function setupPlayerGestures(controller: HTMLElement): void {
 
   let lastPointerType = 'mouse';
   let pointerStart: { x: number; y: number; id: number } | null = null;
+  let speedLocked = false;
+  let speedGesture: 'pull' | 'release' | null = null;
   let suppressTap = false;
+  let hideSpeedFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let longPressTimer: ReturnType<typeof setTimeout> | undefined;
   let singleTapTimer: ReturnType<typeof setTimeout> | undefined;
   let recentSeekSequence: { side: TapZone; totalSeekSeconds: number; expiresAtMs: number } | null =
@@ -105,12 +110,45 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     showSeekFeedback(side, totalSeekSeconds);
   };
 
-  const endTemporarySpeedBoost = () => {
+  function showSpeedFeedback(message: string, readyToRelease = false) {
+    clearTimeout(hideSpeedFeedbackTimer);
+    playbackRateBadge.textContent = message;
+    playbackRateBadge.classList.toggle('ready-to-release', readyToRelease);
+    playbackRateBadge.hidden = false;
+  }
+
+  function updateSpeedPrompt(readyToRelease: boolean) {
+    const nextGesture = readyToRelease ? 'release' : 'pull';
+    if (speedGesture === nextGesture) return;
+    speedGesture = nextGesture;
+    const action = readyToRelease ? 'Release' : 'Pull down';
+    const instruction = speedLocked ? 'for normal speed' : 'to lock 2x speed';
+    showSpeedFeedback(`${action} ${instruction}`, readyToRelease);
+  }
+
+  function confirmSpeedChange() {
+    const previousRate = state.playbackRateBeforeLongPress;
+    if (previousRate === undefined) return;
+    if (speedLocked) {
+      restoreSelectedPlaybackRate();
+      showSpeedFeedback(`Back to ${previousRate}×`);
+    } else {
+      speedLocked = true;
+      showSpeedFeedback('2x speed locked');
+    }
+    hideSpeedFeedbackTimer = setTimeout(() => {
+      playbackRateBadge.hidden = true;
+    }, SPEED_FEEDBACK_DURATION_MS);
+  }
+
+  const restoreSelectedPlaybackRate = () => {
     clearTimeout(longPressTimer);
     if (state.playbackRateBeforeLongPress === undefined) return false;
+    playbackRateBadge.hidden = true;
+    speedLocked = false;
+    speedGesture = null;
     if (state.video) state.video.playbackRate = state.playbackRateBeforeLongPress;
     state.playbackRateBeforeLongPress = undefined;
-    playbackRateBadge.hidden = true;
     return true;
   };
 
@@ -123,7 +161,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
       const isMenuSyncEvent =
         event.target !== controller && requestedPlaybackRate === state.video?.playbackRate;
       if (isMenuSyncEvent) return;
-      if (endTemporarySpeedBoost()) suppressTap = true;
+      if (restoreSelectedPlaybackRate()) suppressTap = true;
     },
     { capture: true },
   );
@@ -156,55 +194,87 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     }, DOUBLE_TAP_MS);
   };
 
-  gestureLayer.addEventListener('pointerdown', (event) => {
-    lastPointerType = event.pointerType;
-    if (event.pointerType === 'mouse') return;
-    event.stopPropagation();
-    pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
-    suppressTap = false;
-    clearTimeout(longPressTimer);
-    longPressTimer = setTimeout(() => {
-      const video = state.video;
-      if (!video || video.paused || suppressTap) return;
-      if (state.playbackRateBeforeLongPress !== undefined) return;
+  function startSpeedGesture() {
+    const video = state.video;
+    if (!video || !pointerStart || suppressTap) return;
+    if (!speedLocked) {
+      if (video.paused) return;
       state.playbackRateBeforeLongPress = video.playbackRate;
       video.playbackRate = LONG_PRESS_PLAYBACK_RATE;
-      playbackRateBadge.hidden = false;
-    }, LONG_PRESS_MS);
+    }
+    suppressTap = true;
+    updateSpeedPrompt(false);
+  }
+
+  gestureLayer.addEventListener('pointerdown', (event) => {
+    if (pointerStart || event.button > 0) return;
+    lastPointerType = event.pointerType;
+    if (event.pointerType !== 'mouse') event.stopPropagation();
+    pointerStart = {
+      x: event.clientX,
+      y: event.clientY,
+      id: event.pointerId,
+    };
+    suppressTap = false;
+    if (event.isTrusted) gestureLayer.setPointerCapture(event.pointerId);
+    longPressTimer = setTimeout(startSpeedGesture, LONG_PRESS_MS);
   });
 
   gestureLayer.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'mouse' || !pointerStart) return;
-    if (event.pointerId !== pointerStart.id) return;
-    event.stopPropagation();
-    if (
-      Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > MOVE_TOLERANCE_PX
-    ) {
+    if (!pointerStart || event.pointerId !== pointerStart.id) return;
+    if (event.pointerType !== 'mouse') event.stopPropagation();
+    const horizontalDistance = Math.abs(event.clientX - pointerStart.x);
+    const verticalOffset = event.clientY - pointerStart.y;
+    if (Math.hypot(horizontalDistance, verticalOffset) > MOVE_TOLERANCE_PX) {
       suppressTap = true;
-      if (state.playbackRateBeforeLongPress === undefined) clearTimeout(longPressTimer);
+      clearTimeout(longPressTimer);
     }
+
+    // A locked speed can also be unlocked with a direct downward drag.
+    const pullingDown = verticalOffset > MOVE_TOLERANCE_PX && verticalOffset > horizontalDistance;
+    if (!speedGesture && !(speedLocked && pullingDown)) return;
+    updateSpeedPrompt(pullingDown && verticalOffset >= SPEED_LOCK_DISTANCE_PX);
   });
 
   gestureLayer.addEventListener('click', () => {
-    if (lastPointerType === 'mouse' && state.video) togglePlay(state.video);
+    if (lastPointerType === 'mouse' && !suppressTap && state.video) togglePlay(state.video);
   });
 
   gestureLayer.addEventListener('pointerup', (event) => {
+    if (!pointerStart || event.pointerId !== pointerStart.id) return;
+    clearTimeout(longPressTimer);
+    pointerStart = null;
+    if (speedGesture === 'release') confirmSpeedChange();
+    else if (speedGesture === 'pull') {
+      if (!speedLocked) restoreSelectedPlaybackRate();
+      playbackRateBadge.hidden = true;
+    }
+    speedGesture = null;
     if (event.pointerType === 'mouse') return;
     event.stopPropagation();
-    const wasSpeedBoostActive = endTemporarySpeedBoost();
-    pointerStart = null;
-    if (!wasSpeedBoostActive && !suppressTap) handleTouchTap(event);
+    if (!suppressTap) handleTouchTap(event);
   });
 
-  gestureLayer.addEventListener('pointercancel', () => {
-    endTemporarySpeedBoost();
+  const cancelPointerGesture = () => {
+    if (!pointerStart) return;
+    clearTimeout(longPressTimer);
+    if (!speedLocked) restoreSelectedPlaybackRate();
+    speedGesture = null;
+    playbackRateBadge.hidden = true;
     pointerStart = null;
-  });
+    suppressTap = true;
+  };
+
+  for (const eventName of ['pointercancel', 'lostpointercapture'] as const) {
+    gestureLayer.addEventListener(eventName, (event) => {
+      if (pointerStart?.id === event.pointerId) cancelPointerGesture();
+    });
+  }
+  window.addEventListener('blur', cancelPointerGesture);
 
   // Double-click is mouse-only; touch double-taps are handled above.
   gestureLayer.addEventListener('dblclick', () => {
-    if (lastPointerType === 'mouse') toggleFullscreen(controller);
+    if (lastPointerType === 'mouse' && !suppressTap) toggleFullscreen(controller);
   });
 
   gestureLayer.addEventListener('contextmenu', (event) => {
