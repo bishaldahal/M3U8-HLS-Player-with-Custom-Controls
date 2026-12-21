@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { seekToFraction } from '../../src/pages/player/keyboard';
+import { state } from '../../src/pages/player/state';
 import { nextPlaybackRate } from '../../src/lib/shortcuts';
 import {
   buildNetworkFailureMessage,
@@ -11,6 +13,54 @@ import {
 } from '../../src/pages/player/errors';
 import { getDrmErrorText, isLikelyDrmError, sanitizeDrmConfig } from '../../src/pages/player/drm';
 import { rewriteImports } from '../../scripts/vendor.config';
+
+describe('live percentage shortcuts after a rendition switch', () => {
+  function ranges(...pairs: [number, number][]): TimeRanges {
+    return {
+      length: pairs.length,
+      start: (i) => pairs[i]![0],
+      end: (i) => pairs[i]![1],
+    };
+  }
+
+  it('keeps older buffered footage available after the live playlist advances', () => {
+    const video = {
+      currentTime: 175,
+      buffered: ranges([40, 105]),
+      seekable: ranges([100, 180]),
+    } as HTMLVideoElement;
+    const previousType = state.mediaStreamType;
+    try {
+      state.mediaStreamType = 'live';
+      seekToFraction(video, 0);
+      expect(video.currentTime).toBe(40);
+      seekToFraction(video, 0.1);
+      expect(video.currentTime).toBe(54);
+    } finally {
+      state.mediaStreamType = previousType;
+    }
+  });
+
+  it.each([
+    [0, 100],
+    [0.5, 150],
+    [0.9, 172],
+  ])('seeks fraction %s to %s in the DVR window', (fraction, expected) => {
+    const video = {
+      currentTime: 164,
+      buffered: ranges([160, 180]),
+      seekable: ranges([100, 130], [150, 180]),
+    } as HTMLVideoElement;
+    const previousType = state.mediaStreamType;
+    try {
+      state.mediaStreamType = 'live';
+      seekToFraction(video, fraction);
+      expect(video.currentTime).toBe(expected);
+    } finally {
+      state.mediaStreamType = previousType;
+    }
+  });
+});
 
 describe('nextPlaybackRate', () => {
   it.each([
