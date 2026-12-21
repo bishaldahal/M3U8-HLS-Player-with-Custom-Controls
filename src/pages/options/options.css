@@ -1305,3 +1305,19 @@ label.toggle-label {
     width: 36px;
   }
 }
+
+.review {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--divider);
+  color: var(--muted);
+  text-align: center;
+}
+
+.review a {
+  display: inline-block;
+  padding: 8px 4px;
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

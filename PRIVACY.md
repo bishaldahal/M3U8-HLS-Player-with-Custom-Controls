@@ -35,6 +35,8 @@ The extension only contacts:
 - HLS playlists a page has just requested, once each, if you turn on playlist inspection
 - DRM license servers you configure yourself
 
+The optional review link in Settings opens the browser store only when you click it. The extension sends no playback or history data with the link.
+
 When it plays a video or stream, the extension adds the site headers or detected headers above to requests made by its own player tab only. Pages you visit are never modified.
 
 ## Permissions
