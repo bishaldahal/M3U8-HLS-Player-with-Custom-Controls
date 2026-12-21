@@ -81,8 +81,8 @@ export function validateSettings(settings: DeepPartial<PlayerSettings>): string[
   if (settings.volume !== undefined && !inRange(settings.volume, 0, 1)) {
     errors.push('volume must be between 0 and 1');
   }
-  if (settings.playbackRate !== undefined && !inRange(settings.playbackRate, 0.25, 4)) {
-    errors.push('playbackRate must be between 0.25 and 4');
+  if (settings.playbackRate !== undefined && !inRange(settings.playbackRate, 0.1, 10)) {
+    errors.push('playbackRate must be between 0.1 and 10');
   }
   const liveMinutes = settings.liveBufferWhilePausedMinutes;
   if (
