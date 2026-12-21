@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { preserveDashCatchUp } from '../../src/pages/player/media';
+import { preserveDashCatchUp, setupResumeTracking } from '../../src/pages/player/media';
 import type { StreamVideoElement } from '../../src/pages/player/types';
 import { seekToFraction } from '../../src/pages/player/keyboard';
+import { livePlaybackPosition, livePlaybackRanges } from '../../src/pages/player/live-timeline';
 import { state } from '../../src/pages/player/state';
 import { nextPlaybackRate } from '../../src/lib/shortcuts';
 import {
@@ -17,6 +18,27 @@ import { getDrmErrorText, isLikelyDrmError, sanitizeDrmConfig } from '../../src/
 import { rewriteImports } from '../../scripts/vendor.config';
 
 describe('manual DASH quality changes', () => {
+  it.each([
+    { currentTime: 32, delay: 12, start: 0, replace: true },
+    { currentTime: 26, delay: 12, start: 0, replace: false },
+    { currentTime: 32, delay: 12, start: 33, replace: false },
+    { currentTime: 26, delay: NaN, start: 0, replace: false },
+  ])(
+    'accounts for target latency $delay at $currentTime with DVR start $start',
+    ({ currentTime, delay, start, replace }) => {
+      const select = vi.fn();
+      const api = {
+        isDynamic: () => true,
+        getTargetLiveDelay: () => delay,
+        getDvrWindow: () => ({ start, end: 46 }),
+        setRepresentationForTypeById: select,
+      };
+      preserveDashCatchUp({ currentTime, api } as unknown as StreamVideoElement, 5);
+      api.setRepresentationForTypeById('video', 'low', true);
+      expect(select).toHaveBeenCalledExactlyOnceWith('video', 'low', replace);
+    },
+  );
+
   it.each([
     { dynamic: true, currentTime: 26, forceReplace: false },
     { dynamic: true, currentTime: 44, forceReplace: true },
@@ -43,6 +65,33 @@ describe('percentage shortcuts after a rendition switch', () => {
     state.resumePosition = initialPosition;
   });
 
+  it.each([0.5, 0.9])(
+    'keeps a seek to %s in the final five seconds when play precedes seeked',
+    (fraction) => {
+      const video = Object.assign(new EventTarget(), {
+        currentTime: 2,
+        duration: 8,
+        paused: true,
+      }) as HTMLVideoElement;
+      setupResumeTracking(video);
+      video.dispatchEvent(new Event('pause'));
+      seekToFraction(video, fraction);
+      video.dispatchEvent(new Event('play'));
+      expect(video.currentTime).toBe(8 * fraction);
+    },
+  );
+
+  it('leaves native replay at the start after the video ends', () => {
+    const video = Object.assign(new EventTarget(), {
+      currentTime: 0,
+      duration: 8,
+    }) as HTMLVideoElement;
+    state.resumePosition = 8;
+    setupResumeTracking(video);
+    video.dispatchEvent(new Event('play'));
+    expect(video.currentTime).toBe(0);
+  });
+
   it('replaces the paused position before a seek to zero finishes', () => {
     const video = { currentTime: 42, duration: 100, paused: true } as HTMLVideoElement;
     state.resumePosition = 42;
@@ -67,6 +116,36 @@ describe('percentage shortcuts after a rendition switch', () => {
     };
   }
 
+  it('distributes shortcuts across playable seconds without counting gaps or overlaps', () => {
+    const video = {
+      buffered: ranges([40, 60], [165, 175]),
+      seekable: ranges([160, 180]),
+      currentTime: 175,
+    } as HTMLVideoElement;
+    const previousType = state.mediaStreamType;
+    try {
+      state.mediaStreamType = 'live';
+      const positions = Array.from({ length: 10 }, (_, key) => {
+        seekToFraction(video, key / 10);
+        return video.currentTime;
+      });
+      expect(positions).toEqual([40, 44, 48, 52, 56, 160, 164, 168, 172, 176]);
+    } finally {
+      state.mediaStreamType = previousType;
+    }
+  });
+
+  it('resumes at the next range at a gap boundary and preserves contiguous media', () => {
+    const timeline = livePlaybackRanges({
+      buffered: ranges([40, 60], [100, 105]),
+      seekable: ranges([60, 80], [100, 120]),
+    });
+    expect(livePlaybackPosition(timeline, 60)).toBe(60);
+    expect(livePlaybackPosition(timeline, 80)).toBe(100);
+    expect(livePlaybackPosition(timeline, 99)).toBe(100);
+    expect(livePlaybackPosition([], 42)).toBeUndefined();
+  });
+
   it('keeps older buffered footage available after the live playlist advances', () => {
     const video = {
       currentTime: 175,
@@ -89,7 +168,7 @@ describe('percentage shortcuts after a rendition switch', () => {
   it.each([
     [0, 100],
     [0.5, 150],
-    [0.9, 172],
+    [0.9, 174],
   ])('seeks fraction %s to %s in the DVR window', (fraction, expected) => {
     const video = {
       currentTime: 164,

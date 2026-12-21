@@ -13,9 +13,13 @@ import { buildCueCss } from '../../lib/subtitles';
 import { setupDashDrm } from './drm';
 import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './errors';
 import { setupGestures } from './gestures';
-import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
 import { setupKeyboard } from './keyboard';
-import { createStreamElement, preserveDashCatchUp, setupPlaybackErrorHandlers } from './media';
+import {
+  createStreamElement,
+  preserveDashCatchUp,
+  setupPlaybackErrorHandlers,
+  setupResumeTracking,
+} from './media';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
 import type { StreamVideoElement } from './types';
@@ -149,28 +153,6 @@ function setupLiveTimeDisplay(video: HTMLVideoElement): void {
   });
 }
 
-function setupResumeTracking(video: HTMLVideoElement): void {
-  video.addEventListener('pause', () => {
-    state.resumePosition = video.currentTime;
-    debouncedSaveHistory();
-  });
-  video.addEventListener('seeked', () => {
-    if (video.paused) state.resumePosition = video.currentTime;
-  });
-  video.addEventListener('play', () => {
-    if (isLive()) {
-      if (state.resumePosition === undefined) return;
-      const target = livePlaybackPosition(livePlaybackRanges(video), state.resumePosition);
-      if (target !== undefined && Math.abs(video.currentTime - target) > 1) {
-        video.currentTime = target;
-      }
-      return;
-    }
-    video.currentTime = state.resumePosition ?? 0;
-    if (!isLive() && video.currentTime >= video.duration - 5) video.currentTime = 0;
-  });
-}
-
 function setupPersistence(video: HTMLVideoElement): void {
   const written: Partial<Pick<PlayerSettings, 'volume' | 'muted' | 'playbackRate'>> = {};
   let prefsTimer: ReturnType<typeof setTimeout> | undefined;
@@ -214,6 +196,7 @@ function setupPersistence(video: HTMLVideoElement): void {
     }, 100);
   });
 
+  video.addEventListener('pause', debouncedSaveHistory);
   let lastSave = 0;
   video.addEventListener('timeupdate', () => {
     const now = Date.now();

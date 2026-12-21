@@ -9,7 +9,8 @@ export interface EngineApi {
   attachSource?(url: string): void;
   /** dash.js */
   isDynamic?(): boolean;
-  getDvrWindow?(): { end: number } | null;
+  getTargetLiveDelay?(): number;
+  getDvrWindow?(): { start?: number; end: number } | null;
   setRepresentationForTypeById?(type: string, id: string, forceReplace?: boolean): void;
   updateSettings?(settings: Record<string, unknown>): void;
   /** hls.js (mutable, read on every buffer tick) */

@@ -11,6 +11,8 @@ import {
   showPlaybackErrorUI,
   subscribeToNetworkErrors,
 } from './errors';
+import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
+import { isLive, state } from './state';
 import type { EngineApi, StreamVideoElement } from './types';
 
 const STARTUP_TIMEOUT_MS = 10_000;
@@ -39,12 +41,34 @@ export function preserveDashCatchUp(video: StreamVideoElement, liveEdgeOffset: n
   api.setRepresentationForTypeById = (type, id, forceReplace) => {
     if (forceReplace && type === 'video' && api.isDynamic?.()) {
       const window = api.getDvrWindow?.();
-      if (window && window.end - video.currentTime > liveEdgeOffset) {
+      // Normal live playback already trails the manifest edge by dash.js's target delay.
+      const delay = api.getTargetLiveDelay?.() ?? 0;
+      const targetDelay = Number.isFinite(delay) && delay > 0 ? delay : 0;
+      if (
+        window &&
+        ((window.start !== undefined && video.currentTime < window.start) ||
+          window.end - video.currentTime > targetDelay + liveEdgeOffset)
+      ) {
         return select.call(api, type, id, false);
       }
     }
     return select.call(api, type, id, forceReplace);
   };
+}
+
+export function setupResumeTracking(video: HTMLVideoElement): void {
+  video.addEventListener('pause', () => {
+    state.resumePosition = video.currentTime;
+  });
+  video.addEventListener('seeked', () => {
+    if (video.paused) state.resumePosition = video.currentTime;
+  });
+  video.addEventListener('play', () => {
+    // Native playback already preserves VOD seeks and restarts ended media.
+    if (!isLive() || state.resumePosition === undefined) return;
+    const target = livePlaybackPosition(livePlaybackRanges(video), state.resumePosition);
+    if (target !== undefined && video.currentTime !== target) video.currentTime = target;
+  });
 }
 
 export function createStreamElement(streamType: StreamType): StreamVideoElement {
