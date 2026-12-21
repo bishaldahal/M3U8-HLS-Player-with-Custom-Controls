@@ -12,20 +12,22 @@ export interface VendorPackage {
   version: string;
   /** output filename in public/vendor */
   file: string;
+  /** CDN entry point relative to the versioned package. */
+  entry?: string;
 }
 
 export const VENDOR_PACKAGES: VendorPackage[] = [
-  { name: 'hls.js', version: '1.6.15', file: 'hls.js' },
-  { name: 'dashjs', version: '5.1.1', file: 'dashjs.js' },
-  { name: 'custom-media-element', version: '1.4.5', file: 'custom-media-element.js' },
-  { name: 'media-tracks', version: '0.3.4', file: 'media-tracks.js' },
-  { name: 'media-chrome', version: '3.1.1', file: 'media-chrome.js' },
-  { name: 'hls-video-element', version: '1.5.10', file: 'hls-video-element.js' },
-  { name: 'dash-video-element', version: '0.3.1', file: 'dash-video-element.js' },
+  { name: 'hls.js', version: '1.7.5', file: 'hls.js' },
+  { name: 'dashjs', version: '5.3.0', file: 'dashjs.js' },
+  { name: 'custom-media-element', version: '1.4.7', file: 'custom-media-element.js' },
+  { name: 'media-tracks', version: '0.3.5', file: 'media-tracks.js' },
+  { name: 'media-chrome', version: '4.19.5', file: 'media-chrome.js', entry: 'dist/all.js/+esm' },
+  { name: 'hls-video-element', version: '1.5.12', file: 'hls-video-element.js' },
+  { name: 'dash-video-element', version: '0.3.3', file: 'dash-video-element.js' },
 ];
 
 export const vendorUrl = (pkg: VendorPackage) =>
-  `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}/+esm`;
+  `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}/${pkg.entry ?? '+esm'}`;
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
