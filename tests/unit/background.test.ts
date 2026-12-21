@@ -33,7 +33,11 @@ const mocks = vi.hoisted(() => {
         },
         onChanged: event(),
       },
-      action: { setBadgeText: vi.fn(async () => {}) },
+      action: {
+        setBadgeText: vi.fn(async () => {}),
+        setBadgeTextColor: vi.fn(async () => {}),
+        setBadgeBackgroundColor: vi.fn(async () => {}),
+      },
       webRequest: { onBeforeSendHeaders: event() },
       webNavigation: { onCommitted: event(), onBeforeNavigate: event() },
       tabs: {
@@ -87,6 +91,18 @@ function message(command: Record<string, unknown>): Promise<unknown> {
   return new Promise((resolve) => listener(command, {}, resolve));
 }
 
+it('uses a contrasting toolbar badge and clears the count when detection stops', async () => {
+  const { action, storage } = mocks.ext;
+  expect(action.setBadgeBackgroundColor).toHaveBeenCalledWith({ color: '#1557b0' });
+  expect(action.setBadgeTextColor).toHaveBeenCalledWith({ color: '#ffffff' });
+  await detect(20, false);
+  const onChanged = storage.onChanged.addListener.mock.calls[0][0];
+  onChanged({ playerSettings: { newValue: { ...mocks.settings, detectStreams: false } } }, 'local');
+  await vi.waitFor(() =>
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 20, text: '' }),
+  );
+});
+
 describe('private stream detection', () => {
   it.each([false, true])(
     'detects private streams with history off, split context %s',
@@ -116,6 +132,24 @@ describe('private stream detection', () => {
       { url: 'https://video.test/regular.mpd', type: 'dash' },
     ]);
     expect(mocks.ext.action.setBadgeText).toHaveBeenCalledWith({ tabId: 10, text: '1' });
+  });
+
+  it('counts a master and its detected rendition as one toolbar item', async () => {
+    const url = 'https://video.test/live.m3u8';
+    const track = 'https://video.test/audio.m3u8';
+    mocks.session['detected:20'] = [
+      {
+        url,
+        type: 'hls',
+        headers: {},
+        seenAt: 1,
+        playlist: { kind: 'master', renditions: [{ key: track, kind: 'audio', label: 'English' }] },
+      },
+    ];
+    const onRequest = mocks.ext.webRequest.onBeforeSendHeaders.addListener.mock.calls[0][0];
+    onRequest({ tabId: 20, url: track, initiator: 'https://site.test' });
+    await vi.waitFor(async () => expect(await getDetected(20)).toHaveLength(2));
+    expect(mocks.ext.action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 20, text: '1' });
   });
 
   it('clears private detections on navigation and tab closure', async () => {
