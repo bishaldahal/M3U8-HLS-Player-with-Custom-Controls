@@ -34,6 +34,17 @@ describe('parseStreamUrl', () => {
     expect(streamUrl).toBe('https://cdn.example.com/a.m3u8?token=1');
   });
 
+  it.each([
+    ['sig=a%20b+%2b&bare&&x=~', null, 'sig=a%20b+%2b&bare&&x=~'],
+    ['sig=a%20b&ext%54itle=One+Two&&bare&extTitle=Other', 'One Two', 'sig=a%20b&&bare'],
+  ])('preserves other query fields and the fragment in %s', (query, title, expected) => {
+    const base = 'https://x.test/a.m3u8?';
+    expect(parseStreamUrl(base + query + '#t=10')).toEqual({
+      streamUrl: base + expected + '#t=10',
+      title,
+    });
+  });
+
   it('returns a null title when absent', () => {
     expect(parseStreamUrl('https://cdn.example.com/a.m3u8').title).toBeNull();
   });

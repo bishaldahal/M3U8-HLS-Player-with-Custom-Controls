@@ -1,6 +1,6 @@
 import { ext } from './browser';
 import { getStorage } from './storage';
-import { getUrlKey } from './stream';
+import { getUrlKey, parseStreamUrl } from './stream';
 
 export interface SubtitleSettings {
   fontSize: number;
@@ -206,10 +206,10 @@ export async function saveToHistory(
 
     const history = await loadHistory();
     const urlKey = getUrlKey(url);
-    const existing = history.find((e) => e.url === urlKey);
+    const existing = history.find((e) => getUrlKey(e.url) === urlKey);
 
     const entry: HistoryEntry = {
-      url: urlKey,
+      url: parseStreamUrl(url).streamUrl,
       title: title || 'Untitled Stream',
       customTitle: existing?.customTitle ?? null,
       currentTime: Math.floor(currentTime),
@@ -218,7 +218,10 @@ export async function saveToHistory(
       pinned: existing?.pinned ?? false,
     };
 
-    const next = [entry, ...history.filter((e) => e.url !== urlKey)].slice(0, MAX_HISTORY_ENTRIES);
+    const next = [entry, ...history.filter((e) => getUrlKey(e.url) !== urlKey)].slice(
+      0,
+      MAX_HISTORY_ENTRIES,
+    );
     await writeHistory(next);
   } catch (error) {
     console.error('Failed to save to history:', error);
@@ -228,7 +231,7 @@ export async function saveToHistory(
 export async function getResumePosition(url: string): Promise<number> {
   if (!(await isHistoryEnabled())) return 0;
   const urlKey = getUrlKey(url);
-  const entry = (await loadHistory()).find((h) => h.url === urlKey);
+  const entry = (await loadHistory()).find((h) => getUrlKey(h.url) === urlKey);
   return entry?.currentTime ?? 0;
 }
 

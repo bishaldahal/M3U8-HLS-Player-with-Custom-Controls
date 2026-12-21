@@ -152,6 +152,23 @@ describe('history', () => {
     expect(await getResumePosition('https://x.test/a.m3u8?extTitle=Other')).toBe(20);
   });
 
+  it('resumes a legacy key and saves the original playable query on the next update', async () => {
+    const url = 'https://x.test/a.m3u8?token=a%20b&bare';
+    data[HISTORY_KEY] = [
+      entry({
+        url: 'https://x.test/a.m3u8?token=a+b&bare=',
+        currentTime: 42,
+        pinned: true,
+        customTitle: 'Saved',
+      }),
+    ];
+    expect(await getResumePosition(url)).toBe(42);
+    await saveToHistory(url + '&extTitle=One', 'One', 55, 100);
+    expect(await loadHistory()).toMatchObject([
+      { url, currentTime: 55, pinned: true, customTitle: 'Saved' },
+    ]);
+  });
+
   it('respects the saveHistory setting', async () => {
     await saveSettings({ saveHistory: false });
     await saveToHistory('https://x.test/a.m3u8', 'A', 1, 2);

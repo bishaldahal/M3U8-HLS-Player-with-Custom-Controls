@@ -18,14 +18,26 @@ export function detectStreamType(url: string | null | undefined): StreamType | n
 export function parseStreamUrl(url: string): { streamUrl: string; title: string | null } {
   const parsed = new URL(url);
   const title = parsed.searchParams.get(TITLE_PARAM);
-  parsed.searchParams.delete(TITLE_PARAM);
+  if (title === null) return { streamUrl: parsed.href, title };
+
+  // Editing searchParams would also re-encode unrelated fields in signed links.
+  const fields = parsed.search
+    .slice(1)
+    .split('&')
+    .filter((field) => {
+      return !new URLSearchParams('&' + field).has(TITLE_PARAM);
+    });
+  parsed.search = fields.length ? '?' + fields.join('&') : '';
   return { streamUrl: parsed.href, title };
 }
 
 /** Stable key for history lookups (ignores `extTitle`). */
 export function getUrlKey(url: string): string {
   try {
-    return parseStreamUrl(url).streamUrl;
+    // Keep the original history identity independent of the URL used for playback.
+    const parsed = new URL(url);
+    parsed.searchParams.delete(TITLE_PARAM);
+    return parsed.href;
   } catch {
     return url;
   }
