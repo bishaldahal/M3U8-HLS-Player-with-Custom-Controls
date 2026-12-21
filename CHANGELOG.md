@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.3.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.2.0...v2.3.0) (2026-12-21)
+
+
+### Features
+
+* detect and play direct videos and improve the extension UI ([d4cb0e8](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/d4cb0e8620c7ea34aab8db7f1fa1c51fbd40d3c9))
+* **media:** detect and play direct video files alongside HLS and DASH ([2f958ea](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/2f958ea2b583f1a48a273477b4ca6b07f26795dc))
+* **options:** improve section navigation, history actions and settings controls ([8f0bf63](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/8f0bf635aa915f216c812c34ba7c80c80ab65d89))
+* **options:** link to the appropriate browser store for reviews ([6ba4222](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/6ba42223d2505deee9d3f956f2419e2b1ca95f62))
+* **player:** invite reviews on pause with a two-week reminder interval ([4d5573e](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/4d5573e4e055770b106d910badda14b2f38eeeee))
+* **popup:** redesign popup with URL playback and stream actions ([36b2c3f](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/36b2c3fc5ec131bd5644418b8f70fd0303cd09b5))
+* **shortcuts:** distinguish custom keys and keep shortcut help in sync ([aa8a9a0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/aa8a9a038efa1c4447341953aceeea4697bc0005))
+
+
+### Bug Fixes
+
+* **detection:** correct grouped stream counts and improve toolbar badge visibility ([0443a38](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/0443a385939de97f4e2b13723a2c717b018b3a3c))
+* **player:** improve viewport layout and keyboard dialog accessibility ([3a9d610](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/3a9d61012666109a2d7c7d246c261cb01133d7f6))
+* **review:** wait a week after installation and clarify recurring reminders ([5951482](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/595148241edeed9a2d0c5f2abca50759d6c1cd23))
+* **stream:** preserve signed queries and resume legacy history entries ([3b16913](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/3b16913699f70b8e4bd0b5c800ce428d2a28cfc5))
+* **theme:** share saved appearance across settings, shortcuts and player dialogs ([d27b965](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/d27b9659a0709563df466b32d8b0e8426f81a751))
+
 ## [2.2.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.1.3...v2.2.0) (2026-12-21)
 
 
