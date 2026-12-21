@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.2.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.1.3...v2.2.0) (2026-12-21)
+
+
+### Features
+
+* **player:** add a playback speed picker for desktop and mobile ([15470fe](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/15470fea8d95e32108eea0180c00611b53cdbc92))
+* **player:** lock 2x playback with a downward drag ([1f23474](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/1f234744d2209bd41848cd06464bede9b207954d))
+
+
+### Bug Fixes
+
+* **player:** keep temporary speed boosts out of saved preferences ([c41b2c9](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/c41b2c9e9034d8d5a7a5c0434c0d98f6c144e38a))
+* **player:** preserve explicit seeks when playback resumes ([9bca39b](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/9bca39b109e014b3f2d84ab3c9ec41a69066fef4))
+* **player:** preserve seeking across rendition changes ([228bdee](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/228bdee0ee571e4b7898d5bc770114b2f99a46aa))
+* **player:** preserve seeks and speed choices across playback changes ([96f81d5](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/96f81d500ae1020efaa65d1685bf4543d016cdda))
+* **player:** restore live HLS rewind and correct 2x speed controls ([7beb425](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/7beb425c06cfb7af330090e3a6e528485cbd3274))
+* **player:** retain buffered video during live DASH quality changes ([fe3bd6a](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/fe3bd6a5215db8fa5aeffe92ac531630bceed5b7))
+
 ## [2.1.3](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.1.2...v2.1.3) (2026-10-06)
 
 
