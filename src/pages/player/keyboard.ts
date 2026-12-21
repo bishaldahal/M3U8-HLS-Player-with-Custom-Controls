@@ -34,9 +34,16 @@ function isKeyUsedByTarget(target: EventTarget | null, key: string): boolean {
   return used.some((k) => (k === 'Space' ? ' ' : k) === key);
 }
 
+function seekTo(video: HTMLVideoElement, target: number): void {
+  if (!Number.isFinite(target)) return;
+  video.currentTime = target;
+  // Play can fire before seeked, so invalidate the old pause position immediately.
+  state.resumePosition = video.currentTime;
+}
+
 export function seekToFraction(video: HTMLVideoElement, fraction: number): void {
   if (!isLive()) {
-    if (Number.isFinite(video.duration)) video.currentTime = video.duration * fraction;
+    seekTo(video, video.duration * fraction);
     return;
   }
   const ranges = livePlaybackRanges(video);
@@ -44,19 +51,18 @@ export function seekToFraction(video: HTMLVideoElement, fraction: number): void 
   const start = ranges[0]!.start;
   const end = Math.max(...ranges.map((range) => range.end));
   const target = livePlaybackPosition(ranges, start + (end - start) * fraction);
-  if (target !== undefined) video.currentTime = target;
+  if (target !== undefined) seekTo(video, target);
 }
 
 export function seekBy(video: HTMLVideoElement, seconds: number): void {
-  video.currentTime += seconds;
-  state.resumePosition = video.currentTime;
+  seekTo(video, video.currentTime + seconds);
 }
 
 function seekToEnd(video: HTMLVideoElement): void {
   if (!isLive()) {
-    video.currentTime = video.duration;
+    seekTo(video, video.duration);
   } else if (video.buffered.length > 0) {
-    video.currentTime = video.buffered.end(video.buffered.length - 1);
+    seekTo(video, video.buffered.end(video.buffered.length - 1));
   }
 }
 
@@ -86,7 +92,7 @@ function runPlayerAction(
       requestMedia(controller, video.paused ? 'mediaplayrequest' : 'mediapauserequest');
       break;
     case 'seekStart':
-      video.currentTime = 0;
+      seekToFraction(video, 0);
       break;
     case 'seekEnd':
       seekToEnd(video);

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { preserveDashCatchUp } from '../../src/pages/player/media';
 import type { StreamVideoElement } from '../../src/pages/player/types';
 import { seekToFraction } from '../../src/pages/player/keyboard';
@@ -37,7 +37,28 @@ describe('manual DASH quality changes', () => {
   );
 });
 
-describe('live percentage shortcuts after a rendition switch', () => {
+describe('percentage shortcuts after a rendition switch', () => {
+  const initialPosition = state.resumePosition;
+  afterEach(() => {
+    state.resumePosition = initialPosition;
+  });
+
+  it('replaces the paused position before a seek to zero finishes', () => {
+    const video = { currentTime: 42, duration: 100, paused: true } as HTMLVideoElement;
+    state.resumePosition = 42;
+    seekToFraction(video, 0);
+    expect(video.currentTime).toBe(0);
+    expect(state.resumePosition).toBe(0);
+  });
+
+  it('ignores an unknown duration without losing the pause position', () => {
+    const video = { currentTime: 42, duration: NaN } as HTMLVideoElement;
+    state.resumePosition = 42;
+    seekToFraction(video, 0.5);
+    expect(video.currentTime).toBe(42);
+    expect(state.resumePosition).toBe(42);
+  });
+
   function ranges(...pairs: [number, number][]): TimeRanges {
     return {
       length: pairs.length,
@@ -57,6 +78,7 @@ describe('live percentage shortcuts after a rendition switch', () => {
       state.mediaStreamType = 'live';
       seekToFraction(video, 0);
       expect(video.currentTime).toBe(40);
+      expect(state.resumePosition).toBe(40);
       seekToFraction(video, 0.1);
       expect(video.currentTime).toBe(54);
     } finally {
