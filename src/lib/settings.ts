@@ -44,6 +44,8 @@ export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartia
 
 export const SETTINGS_KEY = 'playerSettings';
 export const HISTORY_KEY = 'watchHistory';
+export const MIN_PLAYBACK_RATE = 0.1;
+export const MAX_PLAYBACK_RATE = 10;
 export const MAX_HISTORY_ENTRIES = 50;
 const QUOTA_WARNING_BYTES = 5 * 1024 * 1024;
 
@@ -81,8 +83,11 @@ export function validateSettings(settings: DeepPartial<PlayerSettings>): string[
   if (settings.volume !== undefined && !inRange(settings.volume, 0, 1)) {
     errors.push('volume must be between 0 and 1');
   }
-  if (settings.playbackRate !== undefined && !inRange(settings.playbackRate, 0.1, 10)) {
-    errors.push('playbackRate must be between 0.1 and 10');
+  if (
+    settings.playbackRate !== undefined &&
+    !inRange(settings.playbackRate, MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE)
+  ) {
+    errors.push(`playbackRate must be between ${MIN_PLAYBACK_RATE} and ${MAX_PLAYBACK_RATE}`);
   }
   const liveMinutes = settings.liveBufferWhilePausedMinutes;
   if (

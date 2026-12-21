@@ -7,6 +7,7 @@ export const state = {
   /** media-chrome's `mediastreamtype` attribute: 'live' | 'on-demand' | null. */
   mediaStreamType: null as string | null,
   streamType: null as StreamType | null,
+  rateBeforeLongPress: undefined as number | undefined,
   resumePosition: undefined as number | undefined,
   streamUrl: '',
   streamTitle: '',

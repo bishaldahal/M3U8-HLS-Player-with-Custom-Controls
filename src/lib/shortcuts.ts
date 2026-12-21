@@ -1,3 +1,4 @@
+import { MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE } from './settings';
 import { getStorage } from './storage';
 
 export const SHORTCUTS_KEY = 'shortcutBindings';
@@ -389,8 +390,8 @@ export function nextPlaybackRate(current: number, key: string): number {
   const round = (n: number) => Math.round(n * 100) / 100;
 
   if (key === '>' || key === '+') {
-    const raw = current === 0.1 && key === '+' ? 0.5 : current + delta;
-    return Math.min(round(raw), 10);
+    const raw = current === MIN_PLAYBACK_RATE && key === '+' ? 0.5 : current + delta;
+    return Math.min(round(raw), MAX_PLAYBACK_RATE);
   }
-  return Math.max(round(current - delta), 0.1);
+  return Math.max(round(current - delta), MIN_PLAYBACK_RATE);
 }

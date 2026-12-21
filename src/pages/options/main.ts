@@ -3,6 +3,8 @@ import { ext } from '../../lib/browser';
 import {
   DEFAULT_SETTINGS,
   MAX_LIVE_BUFFER_MINUTES,
+  MAX_PLAYBACK_RATE,
+  MIN_PLAYBACK_RATE,
   clearHistory,
   deleteHistoryEntry,
   loadHistory,
@@ -34,8 +36,6 @@ import { setupThemeToggle } from './theme';
 const AUTO_SAVE_DEBOUNCE_MS = 300;
 const MAX_HISTORY_DISPLAY = 50;
 const SPEED_STEP = 0.25;
-const MIN_SPEED = 0.25;
-const MAX_SPEED = 4;
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -578,10 +578,10 @@ async function init(): Promise<void> {
     autoSave();
   };
   dom.speedDecrease.addEventListener('click', () =>
-    changeSpeed(Math.max(MIN_SPEED, currentSpeed - SPEED_STEP)),
+    changeSpeed(Math.max(MIN_PLAYBACK_RATE, currentSpeed - SPEED_STEP)),
   );
   dom.speedIncrease.addEventListener('click', () =>
-    changeSpeed(Math.min(MAX_SPEED, currentSpeed + SPEED_STEP)),
+    changeSpeed(Math.min(MAX_PLAYBACK_RATE, currentSpeed + SPEED_STEP)),
   );
   dom.speedReset.addEventListener('click', () => changeSpeed(1));
   dom.speedPresets.forEach((btn) =>
