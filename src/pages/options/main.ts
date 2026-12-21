@@ -1,3 +1,4 @@
+import { actionIcon, type ActionIconName } from '../../lib/action-icon';
 import '../../lib/ui-feedback.css';
 import { ext } from '../../lib/browser';
 import {
@@ -10,10 +11,10 @@ import {
   loadHistory,
   loadSettings,
   renameHistoryEntry,
-  resetSettings,
   saveSettings,
   toggleHistoryPin,
   type HistoryEntry,
+  type PlayerSettings,
   type SubtitleSettings,
 } from '../../lib/settings';
 import {
@@ -29,7 +30,7 @@ import {
 import { getEdgeStyleCSS, hexToRgba } from '../../lib/subtitles';
 import { formatRelativeTime, formatTime } from '../../lib/time';
 import { createIcon, createSpinner, toast } from '../../lib/ui-feedback';
-import { setupScrollSpy } from './scrollspy';
+import { setupNavigation } from './navigation';
 import { setupShortcutEditor } from './shortcuts';
 import { setupTheme } from '../../lib/theme';
 
@@ -156,8 +157,26 @@ function setSpeed(speed: number): void {
   currentSpeed = speed;
   dom.speedDisplay.textContent = `${speed.toFixed(2)}x`;
   dom.speedPresets.forEach((btn) => {
-    btn.classList.toggle('active', Math.abs(Number(btn.dataset.speed) - speed) < 0.01);
+    const active = Math.abs(Number(btn.dataset.speed) - speed) < 0.01;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
+}
+
+type PlaybackSettings = Pick<
+  PlayerSettings,
+  'volume' | 'playbackRate' | 'liveBufferWhilePausedMinutes'
+>;
+
+function updateVolumeLabel(): void {
+  dom.volumeLabel.textContent = `${Math.round(dom.volumeInput.valueAsNumber * 100)}%`;
+}
+
+function populatePlayback(settings: PlaybackSettings): void {
+  dom.volumeInput.value = String(settings.volume);
+  updateVolumeLabel();
+  setSpeed(settings.playbackRate || DEFAULT_SETTINGS.playbackRate);
+  dom.liveBufferMinutes.value = String(settings.liveBufferWhilePausedMinutes);
 }
 
 function updateSubtitlePreview(): void {
@@ -171,27 +190,27 @@ function updateSubtitlePreview(): void {
   preview.style.textShadow = getEdgeStyleCSS(s.edgeStyle);
 }
 
+function populateSubtitles(s: SubtitleSettings): void {
+  dom.subtitleFontSize.value = dom.subtitleFontSizeNumber.value = String(s.fontSize);
+  dom.subtitleFontColor.value = dom.subtitleFontColorLabel.textContent = s.fontColor;
+  dom.subtitleBgColor.value = dom.subtitleBgColorLabel.textContent = s.backgroundColor;
+  dom.subtitleBgOpacity.value = dom.subtitleBgOpacityNumber.value = String(s.backgroundOpacity);
+  dom.subtitleFontFamily.value = s.fontFamily;
+  dom.subtitleEdgeStyle.value = s.edgeStyle;
+  updateSubtitlePreview();
+}
+
 async function populateSettings(): Promise<void> {
   try {
     const settings = await loadSettings();
-    dom.volumeInput.value = String(settings.volume);
-    dom.volumeLabel.textContent = `${Math.round(settings.volume * 100)}%`;
-    setSpeed(settings.playbackRate || 1);
+    populatePlayback(settings);
     dom.saveHistoryToggle.checked = settings.saveHistory;
     dom.privateHistoryToggle.checked = settings.saveHistoryInIncognito;
-    dom.liveBufferMinutes.value = String(settings.liveBufferWhilePausedMinutes);
     dom.autoSiteHeaders.checked = settings.rememberLinkSiteHeaders;
     dom.detectStreams.checked = settings.detectStreams;
     dom.inspectHlsPlaylists.checked = settings.inspectHlsPlaylists;
 
-    const s = settings.subtitleSettings;
-    dom.subtitleFontSize.value = dom.subtitleFontSizeNumber.value = String(s.fontSize);
-    dom.subtitleFontColor.value = dom.subtitleFontColorLabel.textContent = s.fontColor;
-    dom.subtitleBgColor.value = dom.subtitleBgColorLabel.textContent = s.backgroundColor;
-    dom.subtitleBgOpacity.value = dom.subtitleBgOpacityNumber.value = String(s.backgroundOpacity);
-    dom.subtitleFontFamily.value = s.fontFamily;
-    dom.subtitleEdgeStyle.value = s.edgeStyle;
-    updateSubtitlePreview();
+    populateSubtitles(settings.subtitleSettings);
   } catch (error) {
     console.error('Error loading settings:', error);
     toast.error('Failed to load settings');
@@ -202,27 +221,6 @@ async function populateSettings(): Promise<void> {
 
 function openPlayer(url: string): void {
   void ext.tabs.create({ url: `${ext.runtime.getURL('player.html')}#${url}` });
-}
-
-const ACTION_ICONS = {
-  pin: 'M10.5 1.5 8.9 3.1l.7.7-3.2 2.5-1.6-.4-1.2 1.2 3.1 3.1-3.3 4.3 4.3-3.3 3.1 3.1 1.2-1.2-.4-1.6 2.5-3.2.7.7 1.6-1.6-5.9-5.9Z',
-  rename:
-    'M2 11.3V14h2.7l8-8-2.7-2.7-8 8ZM14.8 4.2a.7.7 0 0 0 0-1L13.8 2a.7.7 0 0 0-1 0l-1.1 1.1 2.7 2.7 1.4-1.6Z',
-  play: 'M4.5 2.8v10.4L13.5 8 4.5 2.8Z',
-  delete: 'M5 2v1H2v2h12V3h-3V2H5ZM3.5 6l.8 8.1a1 1 0 0 0 1 .9h5.4a1 1 0 0 0 1-.9l.8-8.1h-9Z',
-} as const;
-
-function actionIcon(name: keyof typeof ACTION_ICONS): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('width', '15');
-  svg.setAttribute('height', '15');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', ACTION_ICONS[name]);
-  path.setAttribute('fill', 'currentColor');
-  svg.appendChild(path);
-  return svg;
 }
 
 function actionButton(className: string, label: string, title: string, onClick: () => void) {
@@ -239,12 +237,7 @@ function actionButton(className: string, label: string, title: string, onClick: 
   return btn;
 }
 
-function iconButton(
-  className: string,
-  icon: keyof typeof ACTION_ICONS,
-  title: string,
-  onClick: () => void,
-) {
+function iconButton(className: string, icon: ActionIconName, title: string, onClick: () => void) {
   const btn = actionButton(className, '', title, onClick);
   btn.replaceChildren(actionIcon(icon));
   return btn;
@@ -253,21 +246,18 @@ function iconButton(
 function renderHistoryItem(entry: HistoryEntry): HTMLElement {
   const item = document.createElement('div');
   item.className = 'history-item';
-  item.classList.toggle('pinned', entry.pinned);
+  item.classList.toggle('pinned', Boolean(entry.pinned));
   item.dataset.url = entry.url;
 
-  if (entry.pinned) {
-    const pin = document.createElement('div');
-    pin.className = 'history-pin-indicator';
-    pin.appendChild(actionIcon('pin'));
-    pin.title = 'Pinned';
-    item.appendChild(pin);
-  } else {
+  const name = entry.customTitle || entry.title;
+  item.setAttribute('role', 'group');
+  item.setAttribute('aria-label', name);
+  if (!entry.pinned) {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.className = 'history-checkbox';
     checkbox.checked = selected.has(entry.url);
-    checkbox.setAttribute('aria-label', `Select ${entry.customTitle || entry.title}`);
+    checkbox.setAttribute('aria-label', `Select ${name}`);
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selected.add(entry.url);
       else selected.delete(entry.url);
@@ -279,10 +269,8 @@ function renderHistoryItem(entry: HistoryEntry): HTMLElement {
   const info = document.createElement('div');
   info.className = 'history-info';
 
-  const title = document.createElement('div');
-  title.className = 'history-title';
-  title.textContent = entry.customTitle || entry.title;
-  title.title = entry.url;
+  const play = () => openPlayer(entry.url);
+  const title = actionButton('history-title', name, `Play ${name}`, play);
 
   const url = document.createElement('div');
   url.className = 'history-url';
@@ -314,24 +302,14 @@ function renderHistoryItem(entry: HistoryEntry): HTMLElement {
 
   const actions = document.createElement('div');
   actions.className = 'history-actions';
-  const deleteBtn = iconButton(
-    'btn-delete',
-    'delete',
-    entry.pinned ? 'Unpin to delete' : 'Delete',
-    () => void deleteOne(entry.url),
-  );
-  deleteBtn.disabled = entry.pinned;
   actions.append(
-    iconButton(
-      entry.pinned ? 'btn-pin pinned' : 'btn-pin',
-      'pin',
-      entry.pinned ? 'Unpin' : 'Pin',
-      () => void togglePin(entry.url),
-    ),
+    iconButton('btn-pin', 'pin', entry.pinned ? 'Unpin' : 'Pin', () => void togglePin(entry.url)),
     iconButton('btn-rename', 'rename', 'Rename', () => void rename(entry)),
-    iconButton('btn-play', 'play', 'Play', () => openPlayer(entry.url)),
-    deleteBtn,
+    iconButton('btn-play', 'play', 'Play', play),
   );
+  if (!entry.pinned) {
+    actions.append(iconButton('btn-delete', 'delete', 'Delete', () => void deleteOne(entry.url)));
+  }
 
   item.append(info, actions);
   return item;
@@ -348,7 +326,12 @@ function renderHistory(): void {
       )
     : allHistory;
 
-  if (visible.length === 0) {
+  const displayed = visible.slice(0, MAX_HISTORY_DISPLAY);
+  const selectable = new Set(displayed.filter((entry) => !entry.pinned).map((entry) => entry.url));
+  for (const url of selected) if (!selectable.has(url)) selected.delete(url);
+  updateBatchActions();
+
+  if (displayed.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'history-empty';
     empty.textContent = query
@@ -357,7 +340,7 @@ function renderHistory(): void {
     dom.historyList.replaceChildren(empty);
     return;
   }
-  dom.historyList.replaceChildren(...visible.slice(0, MAX_HISTORY_DISPLAY).map(renderHistoryItem));
+  dom.historyList.replaceChildren(...displayed.map(renderHistoryItem));
 }
 
 function updateBatchActions(): void {
@@ -368,10 +351,11 @@ function updateBatchActions(): void {
 async function refreshHistory(): Promise<void> {
   try {
     allHistory = await loadHistory();
-    const urls = new Set(allHistory.map((e) => e.url));
-    for (const url of selected) if (!urls.has(url)) selected.delete(url);
+    dom.clearHistoryBtn.disabled = !allHistory.some((entry) => !entry.pinned);
+    dom.clearHistoryBtn.textContent = allHistory.some((entry) => entry.pinned)
+      ? 'Clear unpinned history'
+      : 'Clear all history';
     renderHistory();
-    updateBatchActions();
   } catch (error) {
     console.error('Error loading history:', error);
     toast.error('Failed to load history');
@@ -541,12 +525,17 @@ async function saveSiteHeaderForm(event: SubmitEvent): Promise<void> {
 
 function bindPair(slider: HTMLInputElement, number: HTMLInputElement): void {
   const sync = (from: HTMLInputElement, to: HTMLInputElement) => () => {
+    if (from.value === '') return;
     to.value = from.value;
     updateSubtitlePreview();
     autoSave();
   };
   slider.addEventListener('input', sync(slider, number));
   number.addEventListener('input', sync(number, slider));
+  // Reflect the range's bounds and step once the user finishes typing.
+  number.addEventListener('blur', () => {
+    number.value = slider.value;
+  });
 }
 
 function bindColor(input: HTMLInputElement, label: HTMLElement): void {
@@ -557,19 +546,9 @@ function bindColor(input: HTMLInputElement, label: HTMLElement): void {
   });
 }
 
-function prioritizeSettingsSections(): void {
-  const main = document.querySelector('main');
-  main?.append(byId('subtitles'), byId('shortcuts'));
-}
-
-async function init(): Promise<void> {
-  prioritizeSettingsSections();
-  setupTheme();
-  setupScrollSpy();
-  await populateSettings();
-
+function bindPlaybackControls(): void {
   dom.volumeInput.addEventListener('input', () => {
-    dom.volumeLabel.textContent = `${Math.round(Number(dom.volumeInput.value) * 100)}%`;
+    updateVolumeLabel();
     autoSave();
   });
 
@@ -583,36 +562,27 @@ async function init(): Promise<void> {
   dom.speedIncrease.addEventListener('click', () =>
     changeSpeed(Math.min(MAX_PLAYBACK_RATE, currentSpeed + SPEED_STEP)),
   );
-  dom.speedReset.addEventListener('click', () => changeSpeed(1));
+  dom.speedReset.addEventListener('click', () => changeSpeed(DEFAULT_SETTINGS.playbackRate));
   dom.speedPresets.forEach((btn) =>
     btn.addEventListener('click', () => changeSpeed(Number(btn.dataset.speed))),
   );
 
-  dom.saveHistoryToggle.addEventListener('change', autoSave);
-  dom.privateHistoryToggle.addEventListener('change', autoSave);
-  dom.detectStreams.addEventListener('change', autoSave);
-  dom.inspectHlsPlaylists.addEventListener('change', autoSave);
-  dom.autoSiteHeaders.addEventListener('change', () => {
-    autoSave();
-    void renderSiteHeaders();
-  });
-  dom.siteHeadersForm.addEventListener('submit', (e) => void saveSiteHeaderForm(e));
-  ext.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local' && changes[SITE_HEADERS_KEY]) void renderSiteHeaders();
-  });
-  await renderSiteHeaders();
   dom.liveBufferMinutes.addEventListener('change', () => {
     dom.liveBufferMinutes.value = String(readLiveBufferMinutes());
     autoSave();
   });
   dom.resetSettingsBtn.addEventListener('click', async () => {
-    if (!confirm('Reset all settings to defaults?')) return;
-    if (await runAction(resetSettings, 'Failed to reset settings')) {
-      await populateSettings();
-      toast.success('Settings reset to defaults');
-    }
+    if (!confirm('Restore the default volume, playback speed and live buffer?')) return;
+    const { volume, playbackRate, liveBufferWhilePausedMinutes } = DEFAULT_SETTINGS;
+    const defaults = { volume, playbackRate, liveBufferWhilePausedMinutes };
+    const ok = await runAction(() => saveSettings(defaults), 'Failed to reset playback settings');
+    if (!ok) return;
+    populatePlayback(defaults);
+    toast.success('Playback settings reset');
   });
+}
 
+function bindSubtitleControls(): void {
   bindPair(dom.subtitleFontSize, dom.subtitleFontSizeNumber);
   bindPair(dom.subtitleBgOpacity, dom.subtitleBgOpacityNumber);
   bindColor(dom.subtitleFontColor, dom.subtitleFontColorLabel);
@@ -639,11 +609,32 @@ async function init(): Promise<void> {
       'Failed to reset settings',
     );
     if (ok) {
-      await populateSettings();
+      populateSubtitles(DEFAULT_SETTINGS.subtitleSettings);
       toast.success('Subtitle settings reset');
     }
   });
+}
 
+async function init(): Promise<void> {
+  setupTheme();
+  const finishNavigation = setupNavigation();
+  await populateSettings();
+
+  bindPlaybackControls();
+  bindSubtitleControls();
+  dom.saveHistoryToggle.addEventListener('change', autoSave);
+  dom.privateHistoryToggle.addEventListener('change', autoSave);
+  dom.detectStreams.addEventListener('change', autoSave);
+  dom.inspectHlsPlaylists.addEventListener('change', autoSave);
+  dom.autoSiteHeaders.addEventListener('change', () => {
+    autoSave();
+    void renderSiteHeaders();
+  });
+  dom.siteHeadersForm.addEventListener('submit', (e) => void saveSiteHeaderForm(e));
+  ext.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes[SITE_HEADERS_KEY]) void renderSiteHeaders();
+  });
+  await renderSiteHeaders();
   await setupShortcutEditor();
 
   dom.historySearch.addEventListener('input', renderHistory);
@@ -651,6 +642,7 @@ async function init(): Promise<void> {
   dom.clearHistoryBtn.addEventListener('click', () => void clearAll());
 
   await refreshHistory();
+  finishNavigation();
 }
 
 void init();

@@ -1,21 +1,20 @@
-import { ext } from '../../lib/browser';
+import { actionIcon } from '../../lib/action-icon';
 import {
   ASSIGNABLE_KEY_GROUPS,
   MAX_KEYS_PER_ACTION,
-  SHORTCUTS_KEY,
   SHORTCUT_ACTIONS,
   actionForKey,
   assignKey,
+  createKeycap,
   defaultBindings,
   getActionDef,
   isDefaultBindings,
   keyLabel,
-  loadShortcutBindings,
-  parseStoredBindings,
   rejectKeyReason,
   removeKey,
   saveShortcutBindings,
   type ShortcutAction,
+  watchShortcutBindings,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
 import { toast } from '../../lib/ui-feedback';
@@ -65,18 +64,15 @@ function tryAssign(target: ShortcutAction, key: string): void {
 }
 
 function keyChip(id: ShortcutAction, key: string): HTMLElement {
-  const chip = document.createElement('span');
-  chip.className = 'shortcut-key';
-  const label = document.createElement('kbd');
-  label.textContent = keyLabel(key);
+  const chip = createKeycap(key, id);
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'shortcut-key-remove';
-  remove.textContent = '×';
+  remove.appendChild(actionIcon('close'));
   remove.title = `Remove ${keyLabel(key)}`;
   remove.setAttribute('aria-label', `Remove ${keyLabel(key)} from ${getActionDef(id).description}`);
   remove.addEventListener('click', () => void commit(removeKey(bindings, id, key)));
-  chip.append(label, remove);
+  chip.appendChild(remove);
   return chip;
 }
 
@@ -210,6 +206,7 @@ function renderRow(id: ShortcutAction): HTMLElement {
 }
 
 function render(): void {
+  const activeRow = document.activeElement?.closest<HTMLElement>('.shortcut-row')?.dataset.action;
   const groups = new Map<string, HTMLElement>();
   for (const { id, category } of SHORTCUT_ACTIONS) {
     let group = groups.get(category);
@@ -227,6 +224,13 @@ function render(): void {
     group.lastElementChild!.appendChild(renderRow(id));
   }
   list.replaceChildren(...groups.values());
+  if (activeRow && !capturing) {
+    const row = list.querySelector<HTMLElement>(`[data-action="${activeRow}"]`);
+    const next =
+      row?.querySelector<HTMLElement>('.shortcut-actions button:enabled') ??
+      row?.querySelector<HTMLElement>('button:enabled');
+    next?.focus();
+  }
   resetAllBtn.disabled = isDefaultBindings(bindings);
 }
 
@@ -239,16 +243,15 @@ export async function setupShortcutEditor(): Promise<void> {
     void commit(defaultBindings(), 'Shortcuts reset to defaults');
   });
 
-  ext.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local' || !changes[SHORTCUTS_KEY]) return;
-    const next = parseStoredBindings(changes[SHORTCUTS_KEY].newValue);
+  await watchShortcutBindings((next) => {
     // Skip echoes of our own save so an open key picker is not closed.
-    if (SHORTCUT_ACTIONS.every(({ id }) => sameKeys(next[id], bindings[id]))) return;
+    if (
+      list.childElementCount &&
+      SHORTCUT_ACTIONS.every(({ id }) => sameKeys(next[id], bindings[id]))
+    )
+      return;
     bindings = next;
     capturing = null;
     render();
   });
-
-  bindings = await loadShortcutBindings();
-  render();
 }
