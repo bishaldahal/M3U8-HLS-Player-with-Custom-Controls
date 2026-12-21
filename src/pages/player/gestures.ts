@@ -70,7 +70,6 @@ export function setupPlayerGestures(controller: HTMLElement): void {
 
   let lastPointerType = 'mouse';
   let pointerStart: { x: number; y: number; id: number } | null = null;
-  let speedLocked = false;
   let speedGesture: 'pull' | 'release' | null = null;
   let suppressTap = false;
   let hideSpeedFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
@@ -122,18 +121,18 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     if (speedGesture === nextGesture) return;
     speedGesture = nextGesture;
     const action = readyToRelease ? 'Release' : 'Pull down';
-    const instruction = speedLocked ? 'for normal speed' : 'to lock 2x speed';
-    showSpeedFeedback(`${action} ${instruction}`, readyToRelease);
+    const operation = state.isPlaybackSpeedLocked ? 'unlock' : 'lock';
+    showSpeedFeedback(`${action} to ${operation} 2x speed`, readyToRelease);
   }
 
   function confirmSpeedChange() {
     const previousRate = state.playbackRateBeforeLongPress;
     if (previousRate === undefined) return;
-    if (speedLocked) {
+    if (state.isPlaybackSpeedLocked) {
       restoreSelectedPlaybackRate();
       showSpeedFeedback(`Back to ${previousRate}×`);
     } else {
-      speedLocked = true;
+      state.isPlaybackSpeedLocked = true;
       showSpeedFeedback('2x speed locked');
     }
     hideSpeedFeedbackTimer = setTimeout(() => {
@@ -145,7 +144,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     clearTimeout(longPressTimer);
     if (state.playbackRateBeforeLongPress === undefined) return false;
     playbackRateBadge.hidden = true;
-    speedLocked = false;
+    state.isPlaybackSpeedLocked = false;
     speedGesture = null;
     if (state.video) state.video.playbackRate = state.playbackRateBeforeLongPress;
     state.playbackRateBeforeLongPress = undefined;
@@ -197,11 +196,11 @@ export function setupPlayerGestures(controller: HTMLElement): void {
   function startSpeedGesture() {
     const video = state.video;
     if (!video || !pointerStart || suppressTap) return;
-    if (!speedLocked) {
+    if (!state.isPlaybackSpeedLocked) {
       if (video.paused) return;
       state.playbackRateBeforeLongPress = video.playbackRate;
-      video.playbackRate = LONG_PRESS_PLAYBACK_RATE;
     }
+    video.playbackRate = LONG_PRESS_PLAYBACK_RATE;
     suppressTap = true;
     updateSpeedPrompt(false);
   }
@@ -232,7 +231,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
 
     // A locked speed can also be unlocked with a direct downward drag.
     const pullingDown = verticalOffset > MOVE_TOLERANCE_PX && verticalOffset > horizontalDistance;
-    if (!speedGesture && !(speedLocked && pullingDown)) return;
+    if (!speedGesture && !(state.isPlaybackSpeedLocked && pullingDown)) return;
     updateSpeedPrompt(pullingDown && verticalOffset >= SPEED_LOCK_DISTANCE_PX);
   });
 
@@ -246,7 +245,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     pointerStart = null;
     if (speedGesture === 'release') confirmSpeedChange();
     else if (speedGesture === 'pull') {
-      if (!speedLocked) restoreSelectedPlaybackRate();
+      if (!state.isPlaybackSpeedLocked) restoreSelectedPlaybackRate();
       playbackRateBadge.hidden = true;
     }
     speedGesture = null;
@@ -258,7 +257,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
   const cancelPointerGesture = () => {
     if (!pointerStart) return;
     clearTimeout(longPressTimer);
-    if (!speedLocked) restoreSelectedPlaybackRate();
+    if (!state.isPlaybackSpeedLocked) restoreSelectedPlaybackRate();
     speedGesture = null;
     playbackRateBadge.hidden = true;
     pointerStart = null;
@@ -278,10 +277,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
   });
 
   gestureLayer.addEventListener('contextmenu', (event) => {
-    if (
-      state.playbackRateBeforeLongPress !== undefined ||
-      window.matchMedia('(pointer: coarse)').matches
-    ) {
+    if (speedGesture !== null || window.matchMedia('(pointer: coarse)').matches) {
       event.preventDefault();
     }
   });

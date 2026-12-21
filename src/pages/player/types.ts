@@ -17,6 +17,7 @@ export interface EngineApi {
     forceReplaceBuffer?: boolean,
   ): void;
   updateSettings?(settings: Record<string, unknown>): void;
+  latestLevelDetails?: { type?: string | null } | null;
   /** hls.js (mutable, read on every buffer tick) */
   config?: Record<string, unknown>;
 }

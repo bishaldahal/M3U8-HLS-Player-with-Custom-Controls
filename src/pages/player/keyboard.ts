@@ -14,6 +14,7 @@ import {
 import { getLivePositionForPlayableFraction, getMergedLivePlaybackRanges } from './live-timeline';
 import { isDrmPopupOpen } from './drm';
 import { isLive, state } from './state';
+import type { StreamVideoElement } from './types';
 
 const ASSUMED_FRAME_RATE = 48;
 
@@ -41,9 +42,20 @@ function seekToPosition(video: HTMLVideoElement, targetTimeSeconds: number): voi
   state.resumePositionSeconds = video.currentTime;
 }
 
-export function seekToPlaybackFraction(video: HTMLVideoElement, playbackFraction: number): void {
+export function seekToPlaybackFraction(video: StreamVideoElement, playbackFraction: number): void {
   if (!isLive()) {
     seekToPosition(video, video.duration * playbackFraction);
+    return;
+  }
+  // The first segment of a sliding HLS playlist can expire during the seek.
+  // Start at the oldest retained footage so hls.js doesn't jump back to live.
+  if (
+    playbackFraction === 0 &&
+    state.streamType === 'hls' &&
+    video.api?.latestLevelDetails?.type !== 'EVENT' &&
+    video.buffered.length > 0
+  ) {
+    seekToPosition(video, video.buffered.start(0));
     return;
   }
   const playableRanges = getMergedLivePlaybackRanges(video);
@@ -110,7 +122,9 @@ function runPlayerAction(
     case 'speedUpSmall':
     case 'speedDown':
     case 'speedUp': {
-      const selectedPlaybackRate = state.playbackRateBeforeLongPress ?? video.playbackRate;
+      const selectedPlaybackRate = state.isPlaybackSpeedLocked
+        ? video.playbackRate
+        : (state.playbackRateBeforeLongPress ?? video.playbackRate);
       const speedKey = PLAYBACK_RATE_KEY_BY_ACTION[action]!;
       dispatchMediaRequest(
         controller,

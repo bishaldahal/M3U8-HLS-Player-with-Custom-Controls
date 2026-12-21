@@ -51,6 +51,7 @@ describe('hold for 2× playback', () => {
 
   afterEach(() => {
     state.video = initialVideo;
+    state.isPlaybackSpeedLocked = false;
     state.playbackRateBeforeLongPress = initialPlaybackRate;
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -83,8 +84,29 @@ describe('hold for 2× playback', () => {
       expect(state.playbackRateBeforeLongPress).toBe(1.25);
     }
 
-    return { video, controller, playbackRateBadge, pointer, holdForDoubleSpeed };
+    return { video, controller, gestureLayer, playbackRateBadge, pointer, holdForDoubleSpeed };
   }
+
+  it.each([0.5, 1.25, 2, 3])('holds at 2× from %s× until release', (selectedRate) => {
+    const { video, pointer, playbackRateBadge } = setupGestureTest();
+    video.playbackRate = selectedRate;
+    pointer('pointerdown');
+    vi.advanceTimersByTime(500);
+    expect(video.playbackRate).toBe(2);
+    expect(playbackRateBadge.textContent).toBe('Pull down to lock 2x speed');
+    pointer('pointerup');
+    expect(video.playbackRate).toBe(selectedRate);
+  });
+
+  it('allows the desktop context menu after locking speed', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    const { gestureLayer, pointer, holdForDoubleSpeed } = setupGestureTest('mouse');
+    holdForDoubleSpeed();
+    pointer('pointermove', 160);
+    pointer('pointerup', 160);
+    expect(state.isPlaybackSpeedLocked).toBe(true);
+    expect(gestureLayer.dispatchEvent(new Event('contextmenu', { cancelable: true }))).toBe(true);
+  });
 
   it.each(['touch', 'mouse'])(
     'pins and unpins with two separate downward drags using %s',
@@ -107,9 +129,9 @@ describe('hold for 2× playback', () => {
       expect(video.playbackRate).toBe(2);
       pointer('pointerdown');
       vi.advanceTimersByTime(500);
-      expect(playbackRateBadge.textContent).toBe('Pull down for normal speed');
+      expect(playbackRateBadge.textContent).toBe('Pull down to unlock 2x speed');
       pointer('pointermove', 160);
-      expect(playbackRateBadge.textContent).toBe('Release for normal speed');
+      expect(playbackRateBadge.textContent).toBe('Release to unlock 2x speed');
       expect(playbackRateBadge.classList.toggle).toHaveBeenLastCalledWith('ready-to-release', true);
       expect(video.playbackRate).toBe(2);
       pointer('pointerup', 160);
@@ -175,7 +197,7 @@ describe('hold for 2× playback', () => {
       pointer('pointerup', 160);
       pointer('pointerdown');
       pointer('pointermove', 120);
-      expect(playbackRateBadge.textContent).toBe('Pull down for normal speed');
+      expect(playbackRateBadge.textContent).toBe('Pull down to unlock 2x speed');
       pointer('pointermove', 160);
       if (endEvent === 'pointerup') pointer('pointermove', 40);
       pointer(endEvent);

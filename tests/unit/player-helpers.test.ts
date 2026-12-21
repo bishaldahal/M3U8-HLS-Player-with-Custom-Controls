@@ -103,7 +103,9 @@ describe('manual DASH quality changes', () => {
 describe('percentage shortcuts after a rendition switch', () => {
   const initialResumePosition = state.resumePositionSeconds;
   const initialStreamType = state.mediaStreamType;
+  const initialProtocol = state.streamType;
   afterEach(() => {
+    state.streamType = initialProtocol;
     state.mediaStreamType = initialStreamType;
     state.resumePositionSeconds = initialResumePosition;
   });
@@ -184,7 +186,29 @@ describe('percentage shortcuts after a rendition switch', () => {
     expect(resolveLiveResumePosition([], 42)).toBeUndefined();
   });
 
+  it.each([
+    ['hls', null, 160],
+    ['hls', 'EVENT', 100],
+    ['dash', null, 100],
+  ] as const)('rewinds %s (%s) to %s on immediate resume', (protocol, type, expectedStart) => {
+    state.mediaStreamType = 'live';
+    state.streamType = protocol;
+    const video = Object.assign(new EventTarget(), {
+      currentTime: 175,
+      buffered: createTimeRanges([160, 180]),
+      seekable: createTimeRanges([100, 180]),
+      api: { latestLevelDetails: { type } },
+    }) as unknown as HTMLVideoElement;
+    trackPlaybackResumePosition(video);
+    video.dispatchEvent(new Event('pause'));
+    seekToPlaybackFraction(video, 0);
+    video.dispatchEvent(new Event('play'));
+    expect(video.currentTime).toBe(expectedStart);
+    expect(state.resumePositionSeconds).toBe(expectedStart);
+  });
+
   it('keeps older buffered footage available after the live playlist advances', () => {
+    state.streamType = 'hls';
     const video = {
       currentTime: 175,
       buffered: createTimeRanges([40, 105]),
