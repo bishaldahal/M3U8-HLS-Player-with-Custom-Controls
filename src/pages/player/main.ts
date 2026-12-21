@@ -29,6 +29,7 @@ import {
   setupPlaybackErrorHandlers,
   trackPlaybackResumePosition,
 } from './media';
+import { setupReviewPrompt } from './review';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
 import type { StreamVideoElement } from './types';
@@ -328,6 +329,7 @@ async function init(): Promise<void> {
   setupLiveTimeDisplay(video);
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video);
+  setupReviewPrompt(video);
   setupKeyboard(controller);
   setupPlayerGestures(controller);
   video.focus();

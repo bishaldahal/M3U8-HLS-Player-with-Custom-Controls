@@ -1,3 +1,4 @@
+import { dismissReviewPrompt } from '../../lib/review';
 import { actionIcon, type ActionIconName } from '../../lib/action-icon';
 import '../../lib/ui-feedback.css';
 import { ext, reviewDestination } from '../../lib/browser';
@@ -620,6 +621,7 @@ function setupReviewLink(): void {
   if (!destination) return;
   const link = byId<HTMLAnchorElement>('review-link');
   link.href = destination.url;
+  link.addEventListener('click', dismissReviewPrompt);
   link.textContent = `Leave a review on ${destination.store}`;
   byId<HTMLElement>('review').hidden = false;
 }

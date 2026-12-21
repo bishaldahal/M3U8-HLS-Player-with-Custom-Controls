@@ -576,3 +576,102 @@ media-playback-rate-menu {
     flex: 1 1 auto;
   }
 }
+
+#review-prompt {
+  position: fixed;
+  z-index: 10;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  box-sizing: border-box;
+  width: min(360px, 100vw - 28px);
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  padding: 18px;
+  background: light-dark(#fff, #222220);
+  color: light-dark(#242421, #faf9f4);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #0005;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+
+#review-prompt h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 32px 0 0;
+  font-size: 16px;
+}
+
+#review-prompt p {
+  margin: 12px 0 16px;
+  color: light-dark(#54544f, #d4d2ca);
+}
+
+#review-prompt button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#review-prompt .review-close {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+#review-prompt .review-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+#review-prompt .review-actions button {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+#review-prompt button:hover {
+  background: light-dark(#efeee8, #393936);
+}
+
+#review-prompt a {
+  padding: 12px 8px;
+  background: #f6d95d;
+  color: #242019;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+#review-prompt a:hover {
+  background: #ffe987;
+}
+
+#review-prompt :focus-visible {
+  outline: 2px solid light-dark(#775400, #fae270);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #review-prompt {
+    animation: review-enter 180ms ease-out;
+  }
+}
+
+@keyframes review-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

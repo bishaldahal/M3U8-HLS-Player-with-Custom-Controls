@@ -35,7 +35,7 @@ The extension only contacts:
 - HLS playlists a page has just requested, once each, if you turn on playlist inspection
 - DRM license servers you configure yourself
 
-The optional review link in Settings opens the browser store only when you click it. The extension sends no playback or history data with the link.
+The player stores the next review reminder date locally. It waits at least 14 days between invitations. Each time you choose **No thanks**, the 14-day wait starts again. Opening either review link stops future invitations. The review links open the browser store only when you click them. The extension sends no playback or history data with the link.
 
 When it plays a video or stream, the extension adds the site headers or detected headers above to requests made by its own player tab only. Pages you visit are never modified.
 
