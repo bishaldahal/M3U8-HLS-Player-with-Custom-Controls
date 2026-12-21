@@ -11,7 +11,7 @@ import {
   showPlaybackErrorUI,
   subscribeToNetworkErrors,
 } from './errors';
-import { livePlaybackPosition, livePlaybackRanges } from './live-timeline';
+import { resolveLiveResumePosition, getMergedLivePlaybackRanges } from './live-timeline';
 import { isLive, state } from './state';
 import type { EngineApi, StreamVideoElement } from './types';
 
@@ -33,41 +33,67 @@ export async function waitForMediaApi(
   return video.api;
 }
 
+function isWatchingDashCatchUp(
+  dashPlayer: EngineApi,
+  currentTimeSeconds: number,
+  liveEdgeToleranceSeconds: number,
+): boolean {
+  if (!dashPlayer.isDynamic?.()) return false;
+
+  const dvrWindow = dashPlayer.getDvrWindow?.();
+  if (!dvrWindow) return false;
+  // Only the local buffer can provide footage that has left the DVR window.
+  if (dvrWindow.start !== undefined && currentTimeSeconds < dvrWindow.start) return true;
+
+  // Normal live playback already trails the manifest edge by dash.js's target delay.
+  const reportedDelaySeconds = dashPlayer.getTargetLiveDelay?.() ?? 0;
+  const targetDelaySeconds =
+    Number.isFinite(reportedDelaySeconds) && reportedDelaySeconds > 0 ? reportedDelaySeconds : 0;
+  const secondsBehindLiveEdge = dvrWindow.end - currentTimeSeconds;
+  return secondsBehindLiveEdge > targetDelaySeconds + liveEdgeToleranceSeconds;
+}
+
 /** dash-video-element requests an immediate buffer replacement on every manual quality change. */
-export function preserveDashCatchUp(video: StreamVideoElement, liveEdgeOffset: number): void {
-  const api = video.api;
-  const select = api?.setRepresentationForTypeById;
-  if (!api || !select) return;
-  api.setRepresentationForTypeById = (type, id, forceReplace) => {
-    if (forceReplace && type === 'video' && api.isDynamic?.()) {
-      const window = api.getDvrWindow?.();
-      // Normal live playback already trails the manifest edge by dash.js's target delay.
-      const delay = api.getTargetLiveDelay?.() ?? 0;
-      const targetDelay = Number.isFinite(delay) && delay > 0 ? delay : 0;
-      if (
-        window &&
-        ((window.start !== undefined && video.currentTime < window.start) ||
-          window.end - video.currentTime > targetDelay + liveEdgeOffset)
-      ) {
-        return select.call(api, type, id, false);
-      }
-    }
-    return select.call(api, type, id, forceReplace);
+export function preserveDashBufferOnQualityChange(
+  video: StreamVideoElement,
+  liveEdgeToleranceSeconds: number,
+): void {
+  const dashPlayer = video.api;
+  const originalSelectRepresentation = dashPlayer?.setRepresentationForTypeById;
+  if (!dashPlayer || !originalSelectRepresentation) return;
+
+  dashPlayer.setRepresentationForTypeById = (mediaType, representationId, forceReplaceBuffer) => {
+    const preserveBufferedVideo =
+      forceReplaceBuffer &&
+      mediaType === 'video' &&
+      isWatchingDashCatchUp(dashPlayer, video.currentTime, liveEdgeToleranceSeconds);
+    return originalSelectRepresentation.call(
+      dashPlayer,
+      mediaType,
+      representationId,
+      preserveBufferedVideo ? false : forceReplaceBuffer,
+    );
   };
 }
 
-export function setupResumeTracking(video: HTMLVideoElement): void {
+export function trackPlaybackResumePosition(video: HTMLVideoElement): void {
   video.addEventListener('pause', () => {
-    state.resumePosition = video.currentTime;
+    state.resumePositionSeconds = video.currentTime;
   });
   video.addEventListener('seeked', () => {
-    if (video.paused) state.resumePosition = video.currentTime;
+    if (video.paused) state.resumePositionSeconds = video.currentTime;
   });
   video.addEventListener('play', () => {
     // Native playback already preserves VOD seeks and restarts ended media.
-    if (!isLive() || state.resumePosition === undefined) return;
-    const target = livePlaybackPosition(livePlaybackRanges(video), state.resumePosition);
-    if (target !== undefined && video.currentTime !== target) video.currentTime = target;
+    if (!isLive() || state.resumePositionSeconds === undefined) return;
+    const playableRanges = getMergedLivePlaybackRanges(video);
+    const resumeTimeSeconds = resolveLiveResumePosition(
+      playableRanges,
+      state.resumePositionSeconds,
+    );
+    if (resumeTimeSeconds !== undefined && video.currentTime !== resumeTimeSeconds) {
+      video.currentTime = resumeTimeSeconds;
+    }
   });
 }
 

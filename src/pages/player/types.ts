@@ -11,7 +11,11 @@ export interface EngineApi {
   isDynamic?(): boolean;
   getTargetLiveDelay?(): number;
   getDvrWindow?(): { start?: number; end: number } | null;
-  setRepresentationForTypeById?(type: string, id: string, forceReplace?: boolean): void;
+  setRepresentationForTypeById?(
+    mediaType: string,
+    representationId: string,
+    forceReplaceBuffer?: boolean,
+  ): void;
   updateSettings?(settings: Record<string, unknown>): void;
   /** hls.js (mutable, read on every buffer tick) */
   config?: Record<string, unknown>;

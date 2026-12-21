@@ -11,7 +11,7 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
-import { liveFractionPosition, livePlaybackRanges } from './live-timeline';
+import { getLivePositionForPlayableFraction, getMergedLivePlaybackRanges } from './live-timeline';
 import { isDrmPopupOpen } from './drm';
 import { isLive, state } from './state';
 
@@ -34,31 +34,32 @@ function isKeyUsedByTarget(target: EventTarget | null, key: string): boolean {
   return used.some((k) => (k === 'Space' ? ' ' : k) === key);
 }
 
-function seekTo(video: HTMLVideoElement, target: number): void {
-  if (!Number.isFinite(target)) return;
-  video.currentTime = target;
+function seekToPosition(video: HTMLVideoElement, targetTimeSeconds: number): void {
+  if (!Number.isFinite(targetTimeSeconds)) return;
+  video.currentTime = targetTimeSeconds;
   // Play can fire before seeked, so invalidate the old pause position immediately.
-  state.resumePosition = video.currentTime;
+  state.resumePositionSeconds = video.currentTime;
 }
 
-export function seekToFraction(video: HTMLVideoElement, fraction: number): void {
+export function seekToPlaybackFraction(video: HTMLVideoElement, playbackFraction: number): void {
   if (!isLive()) {
-    seekTo(video, video.duration * fraction);
+    seekToPosition(video, video.duration * playbackFraction);
     return;
   }
-  const target = liveFractionPosition(livePlaybackRanges(video), fraction);
-  if (target !== undefined) seekTo(video, target);
+  const playableRanges = getMergedLivePlaybackRanges(video);
+  const targetTimeSeconds = getLivePositionForPlayableFraction(playableRanges, playbackFraction);
+  if (targetTimeSeconds !== undefined) seekToPosition(video, targetTimeSeconds);
 }
 
-export function seekBy(video: HTMLVideoElement, seconds: number): void {
-  seekTo(video, video.currentTime + seconds);
+export function seekBySeconds(video: HTMLVideoElement, offsetSeconds: number): void {
+  seekToPosition(video, video.currentTime + offsetSeconds);
 }
 
 function seekToEnd(video: HTMLVideoElement): void {
   if (!isLive()) {
-    seekTo(video, video.duration);
+    seekToPosition(video, video.duration);
   } else if (video.buffered.length > 0) {
-    seekTo(video, video.buffered.end(video.buffered.length - 1));
+    seekToPosition(video, video.buffered.end(video.buffered.length - 1));
   }
 }
 
@@ -67,11 +68,11 @@ function toggleFullscreen(controller: HTMLElement): void {
   else void controller.requestFullscreen?.();
 }
 
-function requestMedia(controller: HTMLElement, type: string, detail?: number): void {
+function dispatchMediaRequest(controller: HTMLElement, type: string, detail?: number): void {
   controller.dispatchEvent(new CustomEvent(type, { composed: true, bubbles: true, detail }));
 }
 
-const SPEED_KEYS: Partial<Record<ShortcutAction, string>> = {
+const PLAYBACK_RATE_KEY_BY_ACTION: Partial<Record<ShortcutAction, string>> = {
   speedDownSmall: '<',
   speedUpSmall: '>',
   speedDown: '-',
@@ -85,36 +86,39 @@ function runPlayerAction(
 ): void {
   switch (action) {
     case 'togglePlay':
-      requestMedia(controller, video.paused ? 'mediaplayrequest' : 'mediapauserequest');
+      dispatchMediaRequest(controller, video.paused ? 'mediaplayrequest' : 'mediapauserequest');
       break;
     case 'seekStart':
-      seekToFraction(video, 0);
+      seekToPlaybackFraction(video, 0);
       break;
     case 'seekEnd':
       seekToEnd(video);
       break;
     case 'seekBack10':
-      seekBy(video, -10);
+      seekBySeconds(video, -10);
       break;
     case 'seekForward10':
-      seekBy(video, 10);
+      seekBySeconds(video, 10);
       break;
     case 'seekBack5':
-      seekBy(video, -5);
+      seekBySeconds(video, -5);
       break;
     case 'seekForward5':
-      seekBy(video, 5);
+      seekBySeconds(video, 5);
       break;
     case 'speedDownSmall':
     case 'speedUpSmall':
     case 'speedDown':
-    case 'speedUp':
-      requestMedia(
+    case 'speedUp': {
+      const selectedPlaybackRate = state.playbackRateBeforeLongPress ?? video.playbackRate;
+      const speedKey = PLAYBACK_RATE_KEY_BY_ACTION[action]!;
+      dispatchMediaRequest(
         controller,
         'mediaplaybackraterequest',
-        nextPlaybackRate(state.rateBeforeLongPress ?? video.playbackRate, SPEED_KEYS[action]!),
+        nextPlaybackRate(selectedPlaybackRate, speedKey),
       );
       break;
+    }
     case 'volumeUp':
       video.volume = Math.min(video.volume + 0.1, 1);
       break;
@@ -122,7 +126,7 @@ function runPlayerAction(
       video.volume = Math.max(video.volume - 0.1, 0);
       break;
     case 'toggleMute':
-      requestMedia(
+      dispatchMediaRequest(
         controller,
         video.muted || video.volume === 0 ? 'mediaunmuterequest' : 'mediamuterequest',
       );
@@ -130,13 +134,13 @@ function runPlayerAction(
     case 'prevFrame':
     case 'nextFrame':
       video.pause();
-      seekBy(video, (action === 'prevFrame' ? -1 : 1) / ASSUMED_FRAME_RATE);
+      seekBySeconds(video, (action === 'prevFrame' ? -1 : 1) / ASSUMED_FRAME_RATE);
       break;
     case 'toggleFullscreen':
       toggleFullscreen(controller);
       break;
     case 'toggleCaptions':
-      requestMedia(controller, 'mediatogglesubtitlesrequest');
+      dispatchMediaRequest(controller, 'mediatogglesubtitlesrequest');
       break;
     case 'enterPip':
       void video.requestPictureInPicture?.();
@@ -167,7 +171,7 @@ function handlePlayerKey(event: KeyboardEvent, controller: HTMLElement): void {
 
   if (/^[0-9]$/.test(event.key)) {
     event.preventDefault();
-    seekToFraction(video, Number(event.key) / 10);
+    seekToPlaybackFraction(video, Number(event.key) / 10);
     return;
   }
 
