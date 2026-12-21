@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   SHORTCUT_ACTIONS,
+  SHORTCUTS_KEY,
   actionForKey,
   assignKey,
   buildKeyMap,
@@ -14,7 +15,28 @@ import {
   resolveBindings,
   sanitizeOverrides,
   toOverrides,
+  watchShortcutBindings,
 } from '../../src/lib/shortcuts';
+
+const { addListener, get } = vi.hoisted(() => ({ addListener: vi.fn(), get: vi.fn() }));
+vi.mock('../../src/lib/browser', () => ({
+  ext: { storage: { local: { get }, onChanged: { addListener } } },
+}));
+
+describe('watchShortcutBindings', () => {
+  it('keeps newer edits when the initial read finishes late', async () => {
+    get.mockResolvedValueOnce({ [SHORTCUTS_KEY]: { toggleShortcuts: ['a'] } });
+    const updates: string[][] = [];
+    const ready = watchShortcutBindings((bindings) => updates.push(bindings.toggleShortcuts));
+    const [onChange] = addListener.mock.calls[0];
+    onChange({ [SHORTCUTS_KEY]: { newValue: { toggleShortcuts: ['z'] } } }, 'local');
+    await ready;
+    expect(updates).toEqual([['z']]);
+
+    onChange({ [SHORTCUTS_KEY]: {} }, 'local');
+    expect(updates[1]).toEqual(defaultBindings().toggleShortcuts);
+  });
+});
 
 const press = (
   key: string,

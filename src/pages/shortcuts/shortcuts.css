@@ -1,0 +1,102 @@
+@import '../../lib/studio.css';
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+main {
+  max-width: 980px;
+  margin: auto;
+  padding: clamp(24px, 5vw, 64px) 22px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(23px, 4vw, 36px);
+  margin: 0;
+}
+p {
+  margin: 8px 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.8;
+}
+#shortcut-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 18px;
+  font: inherit;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  margin-bottom: 32px;
+}
+#shortcut-search::placeholder {
+  color: var(--secondary);
+}
+.shortcut-grid > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
+  gap: 24px 48px;
+}
+.category-title {
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+.shortcuts-category ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shortcuts-category li {
+  border-top: 1px solid var(--rule);
+}
+.shortcuts-category code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  color: var(--ink);
+  padding: 7px 0;
+}
+.key-binding {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 6px;
+}
+.key-none {
+  color: var(--secondary);
+}
+
+#customize-shortcuts {
+  display: inline-block;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--on-gold);
+  background: var(--gold);
+  font:
+    600 14px system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+#customize-shortcuts:hover {
+  background: #fae270;
+}

@@ -1,3 +1,4 @@
+import { ext } from './browser';
 import { MAX_PLAYBACK_RATE, MIN_PLAYBACK_RATE } from './settings';
 import { getStorage } from './storage';
 
@@ -325,18 +326,54 @@ export async function loadShortcutBindings(): Promise<ShortcutBindings> {
   }
 }
 
+/** Keep a page in sync with shortcut edits for its lifetime. */
+export async function watchShortcutBindings(
+  apply: (bindings: ShortcutBindings) => void,
+): Promise<void> {
+  let changedDuringLoad = false;
+  ext?.storage?.onChanged?.addListener((changes, areaName) => {
+    if (areaName !== 'local' || !changes[SHORTCUTS_KEY]) return;
+    changedDuringLoad = true;
+    apply(parseStoredBindings(changes[SHORTCUTS_KEY].newValue));
+  });
+
+  const initial = await loadShortcutBindings();
+  if (!changedDuringLoad) apply(initial);
+}
+
 export async function saveShortcutBindings(bindings: ShortcutBindings): Promise<void> {
   await getStorage().set({ [SHORTCUTS_KEY]: toOverrides(bindings) });
 }
 
+export function createKeycap(key: string, actionId?: ShortcutAction): HTMLElement {
+  const chip = document.createElement('span');
+  chip.className = 'shortcut-key';
+  const label = document.createElement('kbd');
+  label.className = 'key';
+  label.textContent = keyLabel(key);
+  if (actionId) {
+    const defaults: readonly string[] = getActionDef(actionId).keys;
+    const custom = !defaults.includes(key);
+    chip.classList.toggle('is-custom', custom);
+    chip.title = custom ? 'Custom shortcut' : 'Default shortcut';
+  } else {
+    chip.title = 'Fixed shortcut';
+  }
+  chip.appendChild(label);
+  return chip;
+}
+
 export function renderShortcuts(bindings: ShortcutBindings = defaultBindings()): HTMLElement {
-  const byCategory = new Map<string, { description: string; labels: string[] }[]>();
-  const add = (category: string, description: string, labels: string[]) => {
+  type Row = { description: string; keys: string[]; id?: ShortcutAction };
+  const byCategory = new Map<string, Row[]>();
+  const add = (category: string, row: Row) => {
     if (!byCategory.has(category)) byCategory.set(category, []);
-    byCategory.get(category)!.push({ description, labels });
+    byCategory.get(category)!.push(row);
   };
-  for (const a of SHORTCUT_ACTIONS) add(a.category, a.description, bindings[a.id].map(keyLabel));
-  for (const fixed of FIXED_SHORTCUTS) add(fixed.category, fixed.description, [fixed.label]);
+  for (const { category, description, id } of SHORTCUT_ACTIONS)
+    add(category, { description, keys: bindings[id], id });
+  for (const { category, description, label } of FIXED_SHORTCUTS)
+    add(category, { description, keys: [label] });
 
   const container = document.createElement('div');
   for (const [category, shortcuts] of byCategory) {
@@ -352,6 +389,9 @@ export function renderShortcuts(bindings: ShortcutBindings = defaultBindings()):
 
     for (const shortcut of shortcuts) {
       const li = document.createElement('li');
+      li.dataset.keys = shortcut.keys
+        .map((key) => (key.startsWith('Arrow') ? `${key} ${key.slice(5)} arrow` : key))
+        .join(' ');
       const code = document.createElement('code');
 
       const desc = document.createElement('span');
@@ -360,18 +400,13 @@ export function renderShortcuts(bindings: ShortcutBindings = defaultBindings()):
 
       const binding = document.createElement('span');
       binding.className = 'key-binding';
-      if (shortcut.labels.length === 0) {
+      if (shortcut.keys.length === 0) {
         const none = document.createElement('span');
         none.className = 'key-none';
         none.textContent = 'Not set';
         binding.appendChild(none);
       }
-      for (const label of shortcut.labels) {
-        const key = document.createElement('span');
-        key.className = 'key';
-        key.textContent = label;
-        binding.appendChild(key);
-      }
+      for (const key of shortcut.keys) binding.appendChild(createKeycap(key, shortcut.id));
 
       code.append(desc, binding);
       li.appendChild(code);
