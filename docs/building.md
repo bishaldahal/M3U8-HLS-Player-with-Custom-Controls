@@ -1,6 +1,6 @@
 # Building
 
-Requires Node.js 22 or later.
+Requires Node.js 22.22.1 or later on the 22.x line, 24.x, or 26+.
 
 ```bash
 npm ci

@@ -2,7 +2,7 @@
  * Packages dist/<browser> into artifacts/<name>-<browser>-v<version>.zip, plus a
  * source archive (required by addons.mozilla.org for reviewing built code).
  */
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +15,7 @@ const NAME = 'm3u8-hls-player';
 const SOURCE_FILES = [
   'src/**',
   'public/icons/**',
+  'public/theme-init.js',
   'scripts/**',
   'package.json',
   'package-lock.json',
@@ -25,10 +26,10 @@ const SOURCE_FILES = [
   'docs/**',
 ];
 
-function zip(output: string, add: (archive: archiver.Archiver) => void): Promise<void> {
+function zip(output: string, add: (archive: ZipArchive) => void): Promise<void> {
   return new Promise((resolvePromise, reject) => {
     const stream = createWriteStream(output);
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     stream.on('close', () => {
       console.log(`✓ ${output} (${(archive.pointer() / 1024).toFixed(0)} KB)`);
       resolvePromise();

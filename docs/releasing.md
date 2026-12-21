@@ -14,11 +14,11 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 2. Create an environment named **`store-publish`**. Adding required reviewers is recommended, so every store upload needs manual approval.
 3. Add these secrets to the environment:
 
-| Secret                                                                                    | Store                                                                                                           |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `CHROME_EXTENSION_ID`, `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN` | [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api)                                    |
-| `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY`                                       | [Edge Add-ons API](https://learn.microsoft.com/microsoft-edge/extensions-chromium/publish/api/using-addons-api) |
-| `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`                                                        | [AMO API keys](https://addons.mozilla.org/developers/addon/api/key/)                                            |
+| Secret                                                                                                           | Store                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `CHROME_PUBLISHER_ID`, `CHROME_EXTENSION_ID`, `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN` | [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api)                                    |
+| `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY`                                                              | [Edge Add-ons API](https://learn.microsoft.com/microsoft-edge/extensions-chromium/publish/api/using-addons-api) |
+| `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`                                                                               | [AMO API keys](https://addons.mozilla.org/developers/addon/api/key/)                                            |
 
 If a store's secrets are missing, its matrix job fails and the other stores still publish.
 
