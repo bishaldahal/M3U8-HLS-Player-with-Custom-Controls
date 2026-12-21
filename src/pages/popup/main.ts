@@ -1,23 +1,29 @@
+import { actionIcon } from '../../lib/action-icon';
 import '../../lib/ui-feedback.css';
 import { ext } from '../../lib/browser';
 import { groupDetected, type DetectedGroup, type DetectedStream } from '../../lib/detected';
-import type { MediaKind, Rendition, RenditionKind } from '../../lib/playlist';
+import type { MediaKind, Rendition } from '../../lib/playlist';
 import { loadHistory, loadSettings, saveSettings, type HistoryEntry } from '../../lib/settings';
+import { detectStreamType, safeUrlParse } from '../../lib/stream';
 import { formatRelativeTime, formatTime } from '../../lib/time';
 import { toast } from '../../lib/ui-feedback';
+import { setupTheme } from '../../lib/theme';
 
-const DEBOUNCE_MS = 300;
 const RECENT_COUNT = 5;
 // Firefox MV3 leaves host permissions ungranted until the user allows them.
 const HOST_PERMISSIONS: chrome.permissions.Permissions = { origins: ['<all_urls>'] };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
-function openPlayer(url: string): void {
-  void ext.tabs.create({ url: `${ext.runtime.getURL('player.html')}#${url}` });
-  window.close();
+async function openPlayer(url: string): Promise<void> {
+  try {
+    await ext.tabs.create({ url: `${ext.runtime.getURL('player.html')}#${url}` });
+    window.close();
+  } catch {
+    toast.error('Could not open the player');
+  }
 }
 
 function emptyMessage(text: string, hint?: string): HTMLElement {
@@ -33,39 +39,43 @@ function emptyMessage(text: string, hint?: string): HTMLElement {
 }
 
 function renderHistoryItem(entry: HistoryEntry): HTMLElement {
-  const item = document.createElement('div');
-  item.className = 'history-item';
-  item.tabIndex = 0;
-  item.setAttribute('role', 'button');
-  item.setAttribute('aria-label', `Play ${entry.title}`);
+  const item = el('button', 'history-item');
+  const source = safeUrlParse(entry.url);
+  const unnamed = !entry.customTitle && (!entry.title || entry.title === 'Untitled Stream');
+  const displayTitle = unnamed && source ? streamName(entry.url) : entry.customTitle || entry.title;
 
-  const info = document.createElement('div');
+  const info = document.createElement('span');
   info.className = 'history-info';
 
-  const title = document.createElement('div');
+  const title = document.createElement('span');
   title.className = 'history-title';
-  title.textContent = entry.title;
+  title.textContent = displayTitle;
   title.title = entry.url;
 
-  const meta = document.createElement('div');
+  const meta = document.createElement('span');
   meta.className = 'history-meta';
   const timeText =
     entry.duration > 0
       ? `${formatTime(entry.currentTime)} / ${formatTime(entry.duration)}`
       : `${formatTime(entry.currentTime)} (Live)`;
-  meta.textContent = `${timeText} • ${formatRelativeTime(entry.timestamp)}`;
+  meta.textContent = [unnamed && source?.hostname, timeText, formatRelativeTime(entry.timestamp)]
+    .filter(Boolean)
+    .join(' • ');
 
   info.append(title, meta);
   item.appendChild(info);
+  item.setAttribute('aria-label', `Play ${displayTitle}, ${timeText}`);
+  if (entry.duration > 0) {
+    const progress = document.createElement('progress');
+    progress.className = 'history-progress';
+    progress.max = entry.duration;
+    progress.value = entry.currentTime;
+    progress.setAttribute('aria-hidden', 'true');
+    info.append(progress);
+  }
 
   item.addEventListener('click', () => openPlayer(entry.url));
-  item.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openPlayer(entry.url);
-    }
-  });
-  return item;
+  return streamActions(item, entry.url, displayTitle);
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -79,20 +89,34 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function streamName(url: string): string {
-  const { pathname } = new URL(url);
-  return decodeURIComponent(pathname.split('/').pop() || pathname);
+function streamActions(item: HTMLButtonElement, url: string, name: string): HTMLElement {
+  const play = el('span', 'stream-play');
+  play.append(actionIcon('play'));
+  item.prepend(play);
+  const copy = el('button', 'copy-link', 'Copy');
+  copy.title = 'Copy stream URL';
+  copy.setAttribute('aria-label', `Copy stream URL for ${name}`);
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Stream URL copied');
+    } catch {
+      toast.error('Could not copy the stream URL');
+    }
+  });
+  const row = el('div', 'stream-actions');
+  row.append(item, copy);
+  return row;
 }
 
-function shortenStreamName(name: string, maxLength = 30): string {
-  if (name.length <= maxLength) return name;
-
-  const dot = name.lastIndexOf('.');
-  const extension = dot > 0 && name.length - dot <= 8 ? name.slice(dot) : '';
-  const stem = name.slice(0, name.length - extension.length);
-  const tailLength = Math.min(6, Math.max(3, Math.floor((maxLength - extension.length) / 3)));
-  const headLength = maxLength - extension.length - tailLength - 1;
-  return `${stem.slice(0, headLength)}…${stem.slice(-tailLength)}${extension}`;
+function streamName(url: string): string {
+  const { pathname } = new URL(url);
+  const filename = pathname.split('/').pop() || pathname;
+  try {
+    return decodeURIComponent(filename);
+  } catch {
+    return filename;
+  }
 }
 
 function qualityRange(renditions: Rendition[]): string | null {
@@ -123,10 +147,6 @@ function masterMediaKind(renditions: Rendition[]): MediaKind {
   if (hasAudio) return 'audio';
   if (hasVideo) return 'video';
   return 'unknown';
-}
-
-function renditionMediaLabel(kind: RenditionKind): string {
-  return kind === 'subtitles' ? 'Subtitles' : MEDIA_LABEL[kind];
 }
 
 /** What a stream holds, as far as its playlist tells. */
@@ -165,36 +185,35 @@ function bindOpen(item: HTMLElement, stream: DetectedStream, tabId: number): voi
     e.stopPropagation();
     void open();
   });
-  item.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      void open();
-    }
-  });
 }
 
 function renderTrack(stream: DetectedStream, rendition: Rendition, tabId: number): HTMLElement {
-  const label = [renditionMediaLabel(rendition.kind), rendition.label].filter(Boolean).join(' · ');
-  const item = el('div', `detected-track detected-track-${rendition.kind}`, label);
-  item.tabIndex = 0;
-  item.setAttribute('role', 'button');
+  const name = rendition.label || streamName(stream.url);
+  const kind = rendition.kind === 'subtitles' ? 'Subtitles' : MEDIA_DESCRIPTION[rendition.kind];
+  const item = el('button', 'detected-track');
+  item.append(el('span', 'track-name', name), el('span', 'track-kind', kind));
   item.title = stream.url;
-  const description =
-    rendition.kind === 'subtitles' ? 'subtitles' : MEDIA_DESCRIPTION[rendition.kind];
-  item.setAttribute(
-    'aria-label',
-    `Play ${description}${rendition.label ? `, ${rendition.label}` : ''}`,
-  );
+  item.setAttribute('aria-label', `Play ${name}, ${kind}`);
   bindOpen(item, stream, tabId);
-  return item;
+  return streamActions(item, stream.url, `${name}, ${kind}`);
+}
+
+function renderTracks(tracks: DetectedGroup['tracks'], tabId: number): HTMLElement {
+  const details = el('details', 'detected-tracks');
+  const summary = el(
+    'summary',
+    'detected-tracks-summary',
+    `${tracks.length} available ${tracks.length === 1 ? 'track' : 'tracks'}`,
+  );
+  const list = el('div', 'track-list');
+  list.append(...tracks.map(({ stream, rendition }) => renderTrack(stream, rendition, tabId)));
+  details.append(summary, list);
+  return details;
 }
 
 function renderDetectedItem({ stream, tracks }: DetectedGroup, tabId: number): HTMLElement {
   const wrap = el('div', 'detected-group');
-  const item = el('div', 'detected-item');
-  item.tabIndex = 0;
-  item.setAttribute('role', 'button');
+  const item = el('button', 'detected-item');
 
   const { hostname } = new URL(stream.url);
   const name = streamName(stream.url);
@@ -210,24 +229,19 @@ function renderDetectedItem({ stream, tracks }: DetectedGroup, tabId: number): H
       (headerCount ? ` with ${headerCount} site headers` : ''),
   );
 
-  const play = el('span', 'detected-play');
-  play.setAttribute('aria-hidden', 'true');
-
-  const info = el('div', 'detected-info');
-  const top = el('div', 'detected-top');
-  const displayName = el('span', 'detected-name', shortenStreamName(name));
+  const info = el('span', 'detected-info');
+  const top = el('span', 'detected-top');
+  const displayName = el('span', 'detected-name', name);
   displayName.title = name;
-  top.append(displayName);
-  const summary = el('div', 'detected-summary');
+  top.append(displayName, el('span', 'detected-type', stream.type.toUpperCase()));
+  const summary = el('span', 'detected-summary');
   const kind = el('span', `detected-kind detected-kind-${mediaKind}`, badge);
   kind.title = mediaDescription;
-  summary.append(
-    kind,
-    el('span', `detected-type detected-type-${stream.type}`, stream.type.toUpperCase()),
-  );
+  if (mediaKind !== 'unknown') summary.append(kind);
   if (detail) summary.append(el('span', 'detected-detail', detail));
-  info.append(top, summary);
-  const meta = el('div', 'detected-meta');
+  info.append(top);
+  if (summary.childElementCount) info.append(summary);
+  const meta = el('span', 'detected-meta');
   meta.append(
     el('span', 'detected-host', hostname),
     el('span', 'detected-time', formatRelativeTime(stream.seenAt)),
@@ -238,31 +252,26 @@ function renderDetectedItem({ stream, tracks }: DetectedGroup, tabId: number): H
     meta.append(headers);
   }
   info.append(meta);
-  item.append(play, info);
+  item.append(info);
   bindOpen(item, stream, tabId);
-  wrap.append(item);
+  wrap.append(streamActions(item, stream.url, name));
 
-  if (tracks.length) {
-    const details = el('details', 'detected-tracks');
-    details.append(
-      el('summary', 'detected-tracks-summary', `Tracks · ${tracks.length}`),
-      ...tracks.map((t) => renderTrack(t.stream, t.rendition, tabId)),
-    );
-    wrap.append(details);
-  }
+  if (tracks.length) wrap.append(renderTracks(tracks, tabId));
   return wrap;
 }
 
-async function renderDetected(): Promise<boolean> {
+async function renderDetected(): Promise<void> {
   const list = $<HTMLElement>('detected-list');
   const hint = $<HTMLElement>('detect-hint');
+  const count = $<HTMLElement>('detection-count');
   const { detectStreams: enabled, inspectHlsPlaylists } = await loadSettings();
   $<HTMLInputElement>('detect-streams').checked = enabled;
   $<HTMLButtonElement>('advanced-detection-options').hidden = !enabled || inspectHlsPlaylists;
   list.replaceChildren();
+  count.textContent = '';
   if (!enabled) {
-    hint.textContent = 'Off. Turn on to list the streams pages play and open them here.';
-    return false;
+    hint.textContent = 'Stream detection is off.';
+    return;
   }
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
   const streams =
@@ -271,14 +280,13 @@ async function renderDetected(): Promise<boolean> {
       : ((await ext.runtime.sendMessage({ command: 'GET_DETECTED', tabId: tab.id })) as
           DetectedStream[] | undefined);
   if (!streams?.length) {
-    hint.textContent = 'None yet. Start the video on the page, then open this again.';
-    return false;
+    hint.textContent = 'No streams yet. Play a video, then reopen this popup.';
+    return;
   }
   const groups = groupDetected(streams);
-  hint.textContent =
-    groups.length === 1 ? '1 stream on this tab' : `${groups.length} streams on this tab`;
+  count.textContent = String(groups.length);
+  hint.textContent = '';
   list.replaceChildren(...groups.map((g) => renderDetectedItem(g, tab!.id!)));
-  return true;
 }
 
 function bindDetectToggle(): void {
@@ -309,82 +317,106 @@ function bindAccessButton(): void {
   });
 }
 
-async function renderHistory(focusFirst = true): Promise<void> {
+async function renderHistory(): Promise<void> {
   const list = $<HTMLElement>('history-list');
   list.replaceChildren(emptyMessage('Loading...'));
 
   try {
     const history = await loadHistory();
     if (history.length === 0) {
-      list.replaceChildren(
-        emptyMessage(
-          'No recent streams',
-          'Start watching M3U8/HLS/DASH streams and they will appear here',
-        ),
-      );
+      list.replaceChildren(emptyMessage('No recent streams'));
       return;
     }
     const items = history.slice(0, RECENT_COUNT).map(renderHistoryItem);
     list.replaceChildren(...items);
-    if (focusFirst) items[0]?.focus();
   } catch (error) {
     console.error('Error loading history:', error);
     list.replaceChildren(emptyMessage('Error loading history', 'Please try again'));
   }
 }
 
-function saveSubtitleSize(fontSize: number): void {
+async function saveSubtitleSize(fontSize: number): Promise<void> {
   const savingIndicator = $<HTMLElement>('saving-indicator');
   const saveStatus = $<HTMLElement>('save-status');
   savingIndicator.classList.add('visible');
   saveStatus.classList.remove('visible');
 
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(async () => {
-    try {
-      await saveSettings({ subtitleSettings: { fontSize } });
-      savingIndicator.classList.remove('visible');
-      saveStatus.classList.add('visible');
-      setTimeout(() => saveStatus.classList.remove('visible'), 2000);
-    } catch (error) {
-      console.error('Error saving subtitle size:', error);
-      savingIndicator.classList.remove('visible');
-      toast.error('Failed to save subtitle size');
-    }
-  }, DEBOUNCE_MS);
+  clearTimeout(statusTimer);
+  try {
+    await saveSettings({ subtitleSettings: { fontSize } });
+    saveStatus.classList.add('visible');
+    statusTimer = setTimeout(() => saveStatus.classList.remove('visible'), 2000);
+  } catch (error) {
+    console.error('Error saving subtitle size:', error);
+    toast.error('Failed to save subtitle size');
+  } finally {
+    savingIndicator.classList.remove('visible');
+  }
 }
 
-async function init(): Promise<void> {
+function bindStreamForm(): void {
+  const input = $<HTMLInputElement>('stream-url');
+  if (
+    matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    document.activeElement === document.body
+  ) {
+    input.focus({ preventScroll: true });
+  }
+  input.addEventListener('input', () => input.setCustomValidity(''));
+  $<HTMLFormElement>('open-stream').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const url = input.value.trim();
+    const parsed = safeUrlParse(url);
+    if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || !detectStreamType(url)) {
+      input.setCustomValidity('Enter an HTTP or HTTPS link to a .m3u8 or .mpd stream.');
+      input.reportValidity();
+      return;
+    }
+    void openPlayer(url);
+  });
+}
+
+function bindNavigation(): void {
   $<HTMLButtonElement>('open-options').addEventListener('click', () => {
     void ext.runtime.openOptionsPage();
     window.close();
   });
 
-  $<HTMLButtonElement>('advanced-detection-options').addEventListener('click', () => {
-    void ext.tabs.create({ url: ext.runtime.getURL('options.html#advanced-detection') });
-    window.close();
-  });
+  const destinations = {
+    'all-history': 'options.html#history',
+    'advanced-detection-options': 'options.html#advanced-detection',
+    'open-shortcuts': 'shortcuts.html',
+  };
+  for (const [id, path] of Object.entries(destinations)) {
+    $<HTMLButtonElement>(id).addEventListener('click', () => {
+      void ext.tabs.create({ url: ext.runtime.getURL(path) });
+      window.close();
+    });
+  }
+}
 
-  $<HTMLButtonElement>('open-shortcuts').addEventListener('click', () => {
-    void ext.tabs.create({ url: ext.runtime.getURL('shortcuts.html') });
-    window.close();
-  });
-
+async function setupSubtitleControls(): Promise<void> {
   const slider = $<HTMLInputElement>('subtitle-size');
   const sliderValue = $<HTMLElement>('subtitle-size-value');
   const toggle = $<HTMLInputElement>('subtitles-enabled');
 
   slider.addEventListener('input', () => {
     sliderValue.textContent = `${slider.value}%`;
-    saveSubtitleSize(Number.parseInt(slider.value, 10));
+  });
+  slider.addEventListener('change', () => {
+    void saveSubtitleSize(slider.valueAsNumber);
   });
 
   toggle.addEventListener('change', async () => {
+    toggle.disabled = true;
     try {
       await saveSettings({ subtitlesEnabled: toggle.checked });
     } catch (error) {
       console.error('Error saving subtitle enabled state:', error);
+      toggle.checked = !toggle.checked;
       toast.error('Failed to save subtitle setting');
+    } finally {
+      toggle.disabled = false;
     }
   });
 
@@ -398,20 +430,26 @@ async function init(): Promise<void> {
     console.error('Error loading subtitle settings:', error);
     toast.error('Failed to load subtitle settings');
   }
+}
 
+async function init(): Promise<void> {
+  setupTheme();
+  bindStreamForm();
+  bindNavigation();
+  await setupSubtitleControls();
   bindAccessButton();
   void renderAccessBanner().catch((error: unknown) => {
     console.error('Error checking site access:', error);
   });
 
   bindDetectToggle();
-  const hasDetected = await renderDetected().catch((error) => {
-    console.error('Error loading detected streams:', error);
-    return false;
-  });
-  if (hasDetected)
-    $<HTMLElement>('detected-list').querySelector<HTMLElement>('[role=button]')?.focus();
-  await renderHistory(!hasDetected);
+  await Promise.all([
+    renderDetected().catch((error) => {
+      console.error('Error loading detected streams:', error);
+      $('detect-hint').textContent = 'Could not load streams for this tab.';
+    }),
+    renderHistory(),
+  ]);
 }
 
 void init();

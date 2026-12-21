@@ -4,623 +4,88 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HLS/DASH Player</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: #0d1117;
-        color: #c9d1d9;
-        margin: 0;
-        padding: 0;
-        width: 380px;
-        max-height: 600px;
-      }
-      .header {
-        background: #161b22;
-        padding: 20px;
-        border-bottom: 1px solid #30363d;
-      }
-      .header h2 {
-        margin: 0;
-        font-size: 18px;
-        font-weight: 600;
-        color: #fff;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .section {
-        padding: 16px;
-        border-bottom: 1px solid #30363d;
-      }
-      .btn {
-        width: 100%;
-        padding: 14px;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 600;
-        margin-bottom: 0;
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        background: #238636;
-        color: #fff;
-      }
-      .btn:hover {
-        transform: translateY(-2px);
-        background: #2ea043;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      }
-      .btn-secondary {
-        background: #21262d;
-        border: 1px solid #30363d;
-        color: #c9d1d9;
-      }
-      .btn-secondary:hover {
-        background: #30363d;
-        border-color: #58a6ff;
-      }
-      .btn-group {
-        display: flex;
-        gap: 12px;
-      }
-      .history-header {
-        padding: 12px 16px 8px;
-        color: #888;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        font-weight: 600;
-      }
-      .history-item {
-        display: flex;
-        align-items: center;
-        padding: 12px 16px;
-        background: transparent;
-        cursor: pointer;
-        transition: all 0.2s;
-        border-left: 3px solid transparent;
-      }
-      .history-item:hover {
-        background: rgba(88, 166, 255, 0.1);
-        border-left-color: #58a6ff;
-      }
-      .history-info {
-        flex: 1;
-        min-width: 0;
-      }
-      .history-title {
-        font-size: 13px;
-        font-weight: 500;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        margin-bottom: 4px;
-        color: #fff;
-      }
-      .history-meta {
-        font-size: 11px;
-        color: #8b949e;
-      }
-      .detected-section {
-        margin: 12px;
-        border: 1px solid rgba(63, 185, 80, 0.35);
-        border-radius: 10px;
-        background: linear-gradient(180deg, rgba(63, 185, 80, 0.08), rgba(63, 185, 80, 0.02));
-        overflow: hidden;
-      }
-      .detected-section .history-header {
-        color: #3fb950;
-      }
-      .detect-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .detect-title {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .live-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #6e7681;
-      }
-      .detected-section:has(#detect-streams:checked) .live-dot {
-        background: #3fb950;
-        box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.6);
-        animation: live-pulse 2s infinite;
-      }
-      @keyframes live-pulse {
-        70% {
-          box-shadow: 0 0 0 6px rgba(63, 185, 80, 0);
-        }
-        100% {
-          box-shadow: 0 0 0 0 rgba(63, 185, 80, 0);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .detected-section:has(#detect-streams:checked) .live-dot {
-          animation: none;
-        }
-      }
-      .detected-list {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 0 8px 8px;
-        max-height: 260px;
-        overflow-y: auto;
-      }
-      .detected-list:empty {
-        display: none;
-      }
-      .detected-item {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 9px 10px;
-        border: 1px solid #30363d;
-        border-radius: 6px;
-        background: #0d1117;
-        cursor: pointer;
-        outline: none;
-        transition:
-          border-color 0.15s,
-          background 0.15s;
-      }
-      .detected-item:hover,
-      .detected-item:focus-visible {
-        border-color: #58a6ff;
-        background: #161b22;
-      }
-      .detected-item:focus-visible {
-        outline: 2px solid #1f6feb;
-        outline-offset: 1px;
-      }
-      .detected-play {
-        flex: none;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: #238636;
-        position: relative;
-        transition: transform 0.15s;
-      }
-      .detected-play::after {
-        content: '';
-        position: absolute;
-        left: 10px;
-        top: 8px;
-        border-style: solid;
-        border-width: 6px 0 6px 9px;
-        border-color: transparent transparent transparent #fff;
-      }
-      .detected-item:hover .detected-play {
-        transform: scale(1.08);
-      }
-      .detected-info {
-        flex: 1;
-        min-width: 0;
-      }
-      .detected-top {
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        margin-bottom: 3px;
-      }
-      .detected-summary {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        min-width: 0;
-        margin-bottom: 3px;
-      }
-      .detected-type {
-        flex: none;
-        padding: 0 4px;
-        border-radius: 4px;
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0;
-      }
-      .detected-type-hls {
-        background: rgba(88, 166, 255, 0.15);
-        color: #58a6ff;
-      }
-      .detected-type-dash {
-        background: rgba(188, 140, 255, 0.15);
-        color: #bc8cff;
-      }
-      .detected-group {
-        display: flex;
-        flex-direction: column;
-      }
-      .detected-kind {
-        flex: none;
-        min-width: 34px;
-        padding: 1px 5px;
-        border-radius: 4px;
-        font-size: 10px;
-        font-weight: 700;
-        text-align: center;
-      }
-      .detected-kind-combined {
-        background: rgba(63, 185, 80, 0.15);
-        color: #3fb950;
-      }
-      .detected-kind-video {
-        background: rgba(210, 153, 34, 0.15);
-        color: #d29922;
-      }
-      .detected-kind-audio {
-        background: rgba(88, 166, 255, 0.15);
-        color: #58a6ff;
-      }
-      .detected-kind-unknown {
-        background: rgba(139, 148, 158, 0.15);
-        color: #8b949e;
-      }
-      .detected-detail {
-        color: #8b949e;
-        font-size: 11px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .detected-tracks {
-        margin: 2px 0 0 38px;
-        font-size: 12px;
-      }
-      .detected-tracks-summary {
-        padding: 4px 0;
-        color: #8b949e;
-        cursor: pointer;
-      }
-      .detected-tracks-summary:focus-visible {
-        outline: 2px solid #1f6feb;
-        outline-offset: 1px;
-      }
-      .detected-track {
-        padding: 6px 9px;
-        margin-top: 4px;
-        border: 1px solid #30363d;
-        border-left-width: 3px;
-        border-radius: 4px;
-        background: #0d1117;
-        color: #c9d1d9;
-        cursor: pointer;
-        outline: none;
-      }
-      .detected-track:hover,
-      .detected-track:focus-visible {
-        background: #161b22;
-        border-color: #58a6ff;
-      }
-      .detected-track:focus-visible {
-        outline: 2px solid #1f6feb;
-        outline-offset: 1px;
-      }
-      .detected-track-combined {
-        border-left-color: #3fb950;
-      }
-      .detected-track-video {
-        border-left-color: #d29922;
-      }
-      .detected-track-audio {
-        border-left-color: #58a6ff;
-      }
-      .detected-track-subtitles {
-        border-left-color: #8b949e;
-      }
-      .detected-name {
-        font-size: 13px;
-        font-weight: 600;
-        color: #fff;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .detected-meta {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        color: #8b949e;
-        min-width: 0;
-      }
-      .detected-host {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-width: 0;
-      }
-      .detected-time {
-        flex: none;
-      }
-      .detected-time::before {
-        content: '• ';
-      }
-      .detected-headers {
-        flex: none;
-        margin-left: auto;
-        padding: 1px 6px;
-        border-radius: 10px;
-        border: 1px solid rgba(63, 185, 80, 0.4);
-        color: #3fb950;
-        font-size: 10px;
-      }
-      .detect-header .toggle-label span {
-        font-size: 11px;
-        text-transform: none;
-        letter-spacing: 0;
-      }
-      .detect-hint {
-        margin: 0;
-        padding: 0 16px 8px;
-        font-size: 12px;
-        color: #8b949e;
-      }
-      .detect-hint:empty {
-        display: none;
-      }
-      .detect-options-prompt {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        width: calc(100% - 16px);
-        margin: 0 8px 8px;
-        padding: 9px 10px;
-        border: 1px solid rgba(88, 166, 255, 0.28);
-        border-radius: 6px;
-        background: rgba(88, 166, 255, 0.07);
-        color: #f0f6fc;
-        font: inherit;
-        font-size: 12px;
-        font-weight: 600;
-        text-align: left;
-        cursor: pointer;
-      }
-      .detect-options-prompt[hidden] {
-        display: none;
-      }
-      .detect-options-prompt:hover {
-        border-color: rgba(88, 166, 255, 0.55);
-        background: rgba(88, 166, 255, 0.12);
-      }
-      .detect-options-prompt:focus-visible {
-        outline: 2px solid #58a6ff;
-        outline-offset: 2px;
-      }
-      .detect-options-arrow {
-        flex: none;
-        color: #58a6ff;
-        font-size: 18px;
-        line-height: 1;
-      }
-      .history-empty {
-        color: #6e7681;
-        text-align: center;
-        padding: 40px 20px;
-        font-size: 13px;
-      }
-      .history-list {
-        max-height: 340px;
-        overflow-y: auto;
-      }
-      .history-list::-webkit-scrollbar {
-        width: 6px;
-      }
-      .history-list::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .history-list::-webkit-scrollbar-thumb {
-        background: #30363d;
-        border-radius: 3px;
-      }
-      .icon {
-        font-size: 18px;
-      }
-      .subtitle-control {
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid #30363d;
-      }
-
-      .subtitle-toggle {
-        margin-bottom: 16px;
-      }
-
-      .toggle-label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        user-select: none;
-      }
-
-      .toggle-label input[type='checkbox'] {
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
-      }
-
-      .toggle-label span {
-        font-size: 13px;
-        color: #e0e0e0;
-      }
-
-      .control-label {
-        font-size: 12px;
-        color: #8b949e;
-        margin-bottom: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        font-weight: 600;
-        display: block;
-      }
-      .subtitle-size-control {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        background: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 8px;
-        padding: 10px 12px;
-      }
-      .subtitle-size-control input[type='range'] {
-        flex: 1;
-        height: 6px;
-        -webkit-appearance: none;
-        appearance: none;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 3px;
-        outline: none;
-      }
-      .subtitle-size-control input[type='range']::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: #58a6ff;
-        cursor: pointer;
-        box-shadow: 0 2px 6px rgba(88, 166, 255, 0.5);
-      }
-      .subtitle-size-control input[type='range']::-moz-range-thumb {
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: #58a6ff;
-        cursor: pointer;
-        border: none;
-        box-shadow: 0 2px 6px rgba(88, 166, 255, 0.5);
-      }
-      .size-value {
-        min-width: 45px;
-        text-align: right;
-        color: #58a6ff;
-        font-weight: 600;
-        font-size: 13px;
-      }
-      /* Focus states for accessibility */
-      .btn:focus,
-      .history-item:focus {
-        outline: 2px solid #1f6feb;
-        outline-offset: 2px;
-      }
-      input[type='range']:focus {
-        outline: 2px solid #1f6feb;
-        outline-offset: 4px;
-      }
-      /* History item keyboard focus */
-      .history-item {
-        outline: none;
-      }
-      .history-item:focus-visible {
-        outline: 2px solid #1f6feb;
-        outline-offset: -2px;
-      }
-      /* Saving indicator */
-      .saving-indicator {
-        display: none;
-        font-size: 11px;
-        color: #58a6ff;
-        margin-top: 6px;
-        align-items: center;
-        gap: 6px;
-      }
-      .saving-indicator.visible {
-        display: flex;
-      }
-      .save-status {
-        font-size: 11px;
-        color: #3fb950;
-        margin-top: 6px;
-        display: none;
-        align-items: center;
-        gap: 4px;
-      }
-      .save-status.visible {
-        display: flex;
-      }
-      .save-status svg {
-        width: 12px;
-        height: 12px;
-      }
-      .access-banner {
-        margin: 12px;
-        padding: 12px;
-        border: 1px solid rgba(210, 153, 34, 0.5);
-        border-radius: 10px;
-        background: rgba(210, 153, 34, 0.1);
-      }
-      .access-banner[hidden] {
-        display: none;
-      }
-      .access-banner p {
-        margin: 0 0 10px;
-        font-size: 13px;
-        line-height: 1.4;
-      }
-      /* Firefox for Android shows the popup as a full-screen page. */
-      @media (hover: none) and (pointer: coarse) {
-        body {
-          width: auto;
-          max-height: none;
-        }
-        .btn,
-        .btn-secondary {
-          min-height: 48px;
-        }
-        .btn:hover {
-          transform: none;
-          box-shadow: none;
-        }
-        .toggle-label {
-          min-height: 44px;
-        }
-        .toggle-label input[type='checkbox'] {
-          width: 22px;
-          height: 22px;
-        }
-        .history-item,
-        .detected-item {
-          min-height: 56px;
-        }
-        .detected-track {
-          min-height: 44px;
-          display: flex;
-          align-items: center;
-        }
-        .detected-tracks-summary {
-          line-height: 36px;
-        }
-        .history-list,
-        .detected-list {
-          max-height: none;
-        }
-        #open-shortcuts {
-          display: none;
-        }
-      }
-    </style>
+    <script src="/theme-init.js"></script>
+    <link rel="stylesheet" href="./pages/popup/popup.css" />
   </head>
   <body>
-    <div class="header">
-      <h2>
-        <img src="./icons/icon.svg" alt="App Icon" width="24" height="24" /> M3U8/HLS/DASH Player
-      </h2>
-    </div>
+    <header class="header">
+      <div class="title-row">
+        <h1><img src="./icons/icon.svg" alt="" width="40" height="40" />HLS/DASH Player</h1>
+        <nav aria-label="Extension tools">
+          <button
+            id="open-shortcuts"
+            class="utility-button"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.7"
+            >
+              <path
+                d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"
+              />
+            </svg></button
+          ><button id="open-options" class="utility-button" aria-label="Settings" title="Settings">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.7"
+            >
+              <path
+                d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"
+              />
+            </svg>
+          </button>
+        </nav>
+      </div>
+      <form id="open-stream" aria-label="Play a stream by URL">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.7"
+        >
+          <path
+            d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"
+          /></svg
+        ><input
+          id="stream-url"
+          type="url"
+          required
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Stream URL"
+          placeholder="Paste an HLS or DASH URL"
+        />
+        <button class="btn" type="submit">
+          <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14">
+            <path
+              fill="currentColor"
+              d="M1 1Q1 0 2 0.6L11 6.4Q12 7 11 7.6L2 13.4Q1 14 1 13Z"
+            /></svg
+          >Play
+        </button>
+      </form>
+    </header>
 
     <div id="access-banner" class="access-banner" hidden>
       <p>
@@ -630,93 +95,74 @@
       <button id="grant-access" class="btn">Allow access</button>
     </div>
 
-    <div id="detected-section" class="detected-section">
-      <div class="history-header detect-header">
-        <span class="detect-title"
-          ><span class="live-dot" aria-hidden="true"></span>On this page</span
-        >
-        <label class="toggle-label" title="Lists streams that pages load so you can open them here">
-          <input type="checkbox" id="detect-streams" aria-describedby="detect-hint" />
-          <span>Detect</span>
-        </label>
-      </div>
-      <p id="detect-hint" class="detect-hint"></p>
-      <button id="advanced-detection-options" class="detect-options-prompt" type="button" hidden>
-        <span>Advanced HLS detection</span>
-        <span class="detect-options-arrow" aria-hidden="true">&#8250;</span>
-      </button>
-      <div id="detected-list" class="detected-list"></div>
-    </div>
-
-    <div class="section">
-      <div class="btn-group">
-        <button id="open-options" class="btn" aria-label="Open settings page">
-          <span>Settings</span>
-        </button>
-        <button id="open-shortcuts" class="btn-secondary" aria-label="View keyboard shortcuts">
-          <span>Shortcuts</span>
-        </button>
-      </div>
-
-      <div class="subtitle-control">
-        <div class="subtitle-toggle">
+    <main>
+      <div id="detected-section" class="detected-section">
+        <div class="detect-header">
+          <h2 aria-live="polite" aria-atomic="true">
+            On this page <span id="detection-count"></span>
+          </h2>
           <label
             class="toggle-label"
-            title="Automatically show subtitles/captions when available in supported streams. You can still toggle them using the player UI controls."
+            title="Lists streams that pages load so you can open them here"
           >
             <input
               type="checkbox"
-              id="subtitles-enabled"
-              checked
-              aria-label="Enable or disable subtitles"
+              role="switch"
+              id="detect-streams"
+              aria-describedby="detect-hint"
             />
-            <span>Enable Subtitles by Default</span>
+            <span>Auto-detect</span>
           </label>
         </div>
-        <label for="subtitle-size" class="control-label">Subtitle Size</label>
-        <div class="subtitle-size-control">
-          <input
-            type="range"
-            id="subtitle-size"
-            min="50"
-            max="400"
-            step="5"
-            value="100"
-            aria-label="Subtitle font size percentage"
-          />
-          <span class="size-value" id="subtitle-size-value" aria-live="polite">100%</span>
-        </div>
-        <div class="saving-indicator" id="saving-indicator" aria-live="polite">
-          <div class="feedback-spinner feedback-spinner-small">
-            <div class="feedback-spinner-bar"></div>
-            <div class="feedback-spinner-bar"></div>
-            <div class="feedback-spinner-bar"></div>
-            <div class="feedback-spinner-bar"></div>
-          </div>
-          <span>Saving...</span>
-        </div>
-        <div class="save-status" id="save-status">
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 20 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z"
-              fill="currentColor"
-            />
-          </svg>
-          <span>Saved</span>
-        </div>
+        <p id="detect-hint" class="detect-hint"></p>
+        <div id="detected-list" class="detected-list"></div>
+        <button id="advanced-detection-options" class="detect-options-prompt" type="button" hidden>
+          Advanced HLS detection
+        </button>
       </div>
-    </div>
 
-    <div class="history-header">Recent History</div>
-    <div id="history-list" class="history-list">
-      <div class="history-empty">Loading...</div>
-    </div>
+      <div class="history-header">
+        <h2>Recent streams</h2>
+        <button type="button" id="all-history">View all</button>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="history-empty">Loading...</div>
+      </div>
+    </main>
+    <section class="subtitle-control" aria-labelledby="subtitles-title">
+      <div class="subtitle-heading">
+        <h2 id="subtitles-title">Subtitles</h2>
+        <span class="subtitle-status" role="status">
+          <span class="saving-indicator" id="saving-indicator">Saving…</span>
+          <span class="save-status" id="save-status">Saved</span>
+        </span>
+        <label
+          class="toggle-label"
+          title="Automatically show subtitles/captions when available in supported streams. You can still toggle them using the player UI controls."
+        >
+          <input
+            type="checkbox"
+            id="subtitles-enabled"
+            checked
+            aria-label="Enable subtitles by default"
+          />
+          <span>On by default</span>
+        </label>
+      </div>
+      <div class="subtitle-size-control">
+        <label for="subtitle-size">Text size</label>
+        <input
+          type="range"
+          id="subtitle-size"
+          min="50"
+          max="400"
+          step="5"
+          value="100"
+          aria-label="Subtitle font size percentage"
+        />
+        <span class="size-value" id="subtitle-size-value" aria-live="polite">100%</span>
+      </div>
+    </section>
 
     <script type="module" src="./pages/popup/main.ts"></script>
   </body>
