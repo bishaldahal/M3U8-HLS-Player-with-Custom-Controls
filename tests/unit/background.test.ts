@@ -18,8 +18,10 @@ const mocks = vi.hoisted(() => {
         getURL: (path: string) => `chrome-extension://test/${path}`,
         onMessage: event(),
         onInstalled: event(),
+        getManifest: () => ({ version: '2.2.0' }),
       },
       storage: {
+        local: { set: vi.fn(async () => {}) },
         session: {
           get: vi.fn(async (key: string | null) =>
             structuredClone(key === null ? session : { [key]: session[key] }),
@@ -219,4 +221,12 @@ it('lists direct media once, ignores fetched segments and opens the signed file 
   expect(mocks.ext.tabs.update).toHaveBeenCalledWith(100, {
     url: `chrome-extension://test/player.html#${url}`,
   });
+});
+
+it('starts the first review waiting period on install and leaves it alone on update', () => {
+  const [onInstalled] = mocks.ext.runtime.onInstalled.addListener.mock.calls[0];
+  onInstalled({ reason: 'install' });
+  expect(mocks.ext.storage.local.set).toHaveBeenCalledWith({ firstReviewAt: expect.any(Number) });
+  onInstalled({ reason: 'update', previousVersion: '2.1.0' });
+  expect(mocks.ext.storage.local.set).toHaveBeenCalledTimes(1);
 });

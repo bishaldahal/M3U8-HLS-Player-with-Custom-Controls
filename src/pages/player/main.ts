@@ -329,7 +329,7 @@ async function init(): Promise<void> {
   setupLiveTimeDisplay(video);
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video);
-  setupReviewPrompt(video);
+  void setupReviewPrompt(video);
   setupKeyboard(controller);
   setupPlayerGestures(controller);
   video.focus();

@@ -1,5 +1,6 @@
 import { ext } from '../lib/browser';
 import { buildTabHeaderRules, type DetectedStream } from '../lib/detected';
+import { startReviewWaitingPeriod } from '../lib/review';
 import { SETTINGS_KEY, loadSettings } from '../lib/settings';
 import {
   HEADER_RULE_ID_BASE,
@@ -245,6 +246,7 @@ ext.storage.onChanged.addListener((changes, areaName) => {
 
 ext.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
+    void startReviewWaitingPeriod().catch(console.error);
     void ext.tabs.create({ url: WELCOME_URL });
   } else if (
     details.reason === 'update' &&

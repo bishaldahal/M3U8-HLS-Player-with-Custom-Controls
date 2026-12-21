@@ -1,7 +1,7 @@
-import { dismissReviewPrompt } from '../../lib/review';
 import { actionIcon, type ActionIconName } from '../../lib/action-icon';
 import '../../lib/ui-feedback.css';
-import { ext, reviewDestination } from '../../lib/browser';
+import { ext } from '../../lib/browser';
+import { setupReviewLink } from '../../lib/review';
 import {
   DEFAULT_SETTINGS,
   MAX_LIVE_BUFFER_MINUTES,
@@ -616,19 +616,9 @@ function bindSubtitleControls(): void {
   });
 }
 
-function setupReviewLink(): void {
-  const destination = reviewDestination(ext.runtime.id, navigator.userAgent);
-  if (!destination) return;
-  const link = byId<HTMLAnchorElement>('review-link');
-  link.href = destination.url;
-  link.addEventListener('click', dismissReviewPrompt);
-  link.textContent = `Leave a review on ${destination.store}`;
-  byId<HTMLElement>('review').hidden = false;
-}
-
 async function init(): Promise<void> {
   setupTheme();
-  setupReviewLink();
+  byId<HTMLElement>('review').hidden = !setupReviewLink(byId<HTMLAnchorElement>('review-link'));
   const finishNavigation = setupNavigation();
   await populateSettings();
 
