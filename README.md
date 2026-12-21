@@ -16,9 +16,13 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 - Optional stream detection: lists the streams a page plays in the toolbar popup and opens them with the headers that page used
 - Per-host site headers (`Referer`, `Origin`, cookies...) for streams that only play on their own site
 - Live streams keep buffering while paused (configurable) and resume where you left off
-- Controls built on [media-chrome](https://github.com/muxinc/media-chrome), plus keyboard shortcuts
+- Press `0` or `Home` to rewind a live stream to the earliest available footage, including buffered video
+- Switch quality while catching up on a live DASH stream without discarding buffered footage
+- Controls built on [media-chrome](https://github.com/muxinc/media-chrome), with customizable shortcuts in **Settings → Keyboard Shortcuts**
+- Double-tap left or right to seek 10 seconds backward or forward, or double-tap the center to toggle fullscreen
 - Picture-in-Picture, frame-by-frame navigation, playback speed from 0.1× to 10×
-- Hold the video with a finger or the left mouse button for 2× playback. Pull down until the prompt turns white, then release to lock 2×. Pull down and release again to restore your previous speed. The lock only affects the current player.
+- Choose a playback speed from the player menu on desktop or mobile
+- Hold for 2× speed with a finger or the left mouse button. Pull down and release to lock 2×. Repeat to restore your previous speed.
 - Subtitle styling: size, color, background, font and edge style
 - Watch history with resume, pinning and renaming (on by default in regular windows, off in private windows)
 - Widevine license configuration for DASH DRM on Chromium browsers
@@ -34,6 +38,7 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 | `,` / `.`   | Previous / next frame | `0`–`9`   | Seek to 0–90 %              |
 | `Home`      | Seek to start         | `End`     | Seek to end                 |
 | `p` / `P`   | Enter / exit PiP      | `?`       | Toggle the shortcuts dialog |
+| `c`         | Toggle subtitles      | `Esc`     | Close the shortcuts dialog  |
 
 ## Streams that only play on their own site
 
