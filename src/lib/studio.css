@@ -1,0 +1,80 @@
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f6f5f0, #151514);
+  --panel: light-dark(#fff, #222220);
+  --inset: light-dark(#efeee8, #30302e);
+  --rule: light-dark(#e2e0d7, #3e3d39);
+  --edge: light-dark(#c8c5b8, #595852);
+  --ink: light-dark(#242421, #faf9f4);
+  --secondary: light-dark(#605f57, #b9b8af);
+  --gold: #f6d95d;
+  --logo-fill: linear-gradient(155deg, #ffff92, #fae270 40%, #e6bc48 85%);
+  --meter: light-dark(#966b09, var(--gold));
+  --accent: light-dark(#775400, #fae270);
+  --tint: light-dark(#fff1bb, #423820);
+  --on-gold: #242019;
+  accent-color: var(--meter);
+  font-family: system-ui, sans-serif;
+  scrollbar-color: var(--edge) transparent;
+  caret-color: var(--accent);
+  text-underline-offset: 3px;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+::selection {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+h1,
+h2 {
+  letter-spacing: -0.025em;
+}
+
+/* Shared by the shortcut editor, reference page and player overlay. */
+.shortcut-key,
+p > kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: light-dark(#fafaf8, #343431);
+  color: var(--ink);
+  vertical-align: middle;
+}
+kbd {
+  min-width: 30px;
+  padding: 4px 9px;
+  box-sizing: border-box;
+  justify-content: center;
+  text-align: center;
+  font:
+    600 13px/1.35 ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.shortcut-key.is-custom {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--meter);
+}
+.shortcut-key.is-custom kbd::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: currentColor;
+}
