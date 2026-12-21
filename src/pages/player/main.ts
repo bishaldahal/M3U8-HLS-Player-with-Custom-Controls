@@ -12,13 +12,13 @@ import { detectStreamType, parseStreamUrl, safeUrlParse } from '../../lib/stream
 import { buildCueCss } from '../../lib/subtitles';
 import { setupDashDrm } from './drm';
 import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './errors';
-import { setupGestures } from './gestures';
+import { setupPlayerGestures } from './gestures';
 import { setupKeyboard } from './keyboard';
 import {
   createStreamElement,
-  preserveDashCatchUp,
+  preserveDashBufferOnQualityChange,
   setupPlaybackErrorHandlers,
-  setupResumeTracking,
+  trackPlaybackResumePosition,
 } from './media';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
@@ -98,7 +98,7 @@ function waitForSubtitleCues(video: StreamVideoElement, timeoutMs = 2000): Promi
   });
 }
 
-async function resumeFrom(position: number, settings: PlayerSettings): Promise<void> {
+async function resumeFromWatchHistory(position: number, settings: PlayerSettings): Promise<void> {
   const video = state.video!;
   video.currentTime = position;
   await new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }));
@@ -153,35 +153,41 @@ function setupLiveTimeDisplay(video: HTMLVideoElement): void {
   });
 }
 
-function setupPersistence(video: HTMLVideoElement): void {
-  const written: Partial<Pick<PlayerSettings, 'volume' | 'muted' | 'playbackRate'>> = {};
-  let prefsTimer: ReturnType<typeof setTimeout> | undefined;
-  const saveMediaPrefs = () => {
-    clearTimeout(prefsTimer);
-    prefsTimer = setTimeout(() => {
-      written.volume = video.volume;
-      written.muted = video.muted;
-      written.playbackRate = state.rateBeforeLongPress ?? video.playbackRate;
-      void saveSettings({ ...written }).catch(console.error);
+function setupPlaybackPersistence(video: HTMLVideoElement): void {
+  const lastSavedPreferences: Partial<Pick<PlayerSettings, 'volume' | 'muted' | 'playbackRate'>> =
+    {};
+  let savePreferencesTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleMediaPreferencesSave = () => {
+    clearTimeout(savePreferencesTimer);
+    savePreferencesTimer = setTimeout(() => {
+      lastSavedPreferences.volume = video.volume;
+      lastSavedPreferences.muted = video.muted;
+      lastSavedPreferences.playbackRate = state.playbackRateBeforeLongPress ?? video.playbackRate;
+      void saveSettings({ ...lastSavedPreferences }).catch(console.error);
     }, MEDIA_PREFS_SAVE_DEBOUNCE_MS);
   };
-  video.addEventListener('volumechange', saveMediaPrefs);
-  video.addEventListener('ratechange', saveMediaPrefs);
+  video.addEventListener('volumechange', scheduleMediaPreferencesSave);
+  video.addEventListener('ratechange', scheduleMediaPreferencesSave);
 
   ext?.storage?.onChanged?.addListener((changes, areaName) => {
-    const next = changes.playerSettings?.newValue as PlayerSettings | undefined;
-    if (areaName !== 'local' || !next) return;
+    const updatedSettings = changes.playerSettings?.newValue as PlayerSettings | undefined;
+    if (areaName !== 'local' || !updatedSettings) return;
     // Ignore echoes of our own writes; applying them would fight an in-progress slider drag.
-    const prev = changes.playerSettings?.oldValue as Partial<PlayerSettings> | undefined;
-    const external = (key: keyof typeof written) =>
-      next[key] !== prev?.[key] && next[key] !== written[key];
-    if (external('volume')) video.volume = next.volume;
-    if (external('muted')) video.muted = next.muted;
-    if (external('playbackRate')) {
-      if (state.rateBeforeLongPress !== undefined) state.rateBeforeLongPress = next.playbackRate;
-      else video.playbackRate = next.playbackRate;
+    const previousSettings = changes.playerSettings?.oldValue as
+      Partial<PlayerSettings> | undefined;
+    const hasExternalChange = (key: keyof typeof lastSavedPreferences) =>
+      updatedSettings[key] !== previousSettings?.[key] &&
+      updatedSettings[key] !== lastSavedPreferences[key];
+    if (hasExternalChange('volume')) video.volume = updatedSettings.volume;
+    if (hasExternalChange('muted')) video.muted = updatedSettings.muted;
+    if (hasExternalChange('playbackRate')) {
+      if (state.playbackRateBeforeLongPress !== undefined) {
+        state.playbackRateBeforeLongPress = updatedSettings.playbackRate;
+      } else {
+        video.playbackRate = updatedSettings.playbackRate;
+      }
     }
-    if (next.subtitlesEnabled) applySubtitleStyles(next.subtitleSettings);
+    if (updatedSettings.subtitlesEnabled) applySubtitleStyles(updatedSettings.subtitleSettings);
     else subtitleTracks(video).forEach((t) => (t.mode = 'disabled'));
   });
 
@@ -229,7 +235,11 @@ function playStream(controller: HTMLElement, rawUrl: string): StreamVideoElement
     if (streamType === 'dash') {
       video.addEventListener(
         'loadedmetadata',
-        () => preserveDashCatchUp(video, Number(controller.getAttribute('liveedgeoffset'))),
+        () =>
+          preserveDashBufferOnQualityChange(
+            video,
+            Number(controller.getAttribute('liveedgeoffset')),
+          ),
         { once: true },
       );
     }
@@ -264,7 +274,10 @@ async function init(): Promise<void> {
     return;
   }
 
-  const [settings, savedPosition] = await Promise.all([loadSettings(), getResumePosition(url)]);
+  const [settings, historyPositionSeconds] = await Promise.all([
+    loadSettings(),
+    getResumePosition(url),
+  ]);
 
   const video = playStream(controller, url);
   if (!video) return;
@@ -275,18 +288,23 @@ async function init(): Promise<void> {
     applySettings(settings);
     if (isLive()) applyLiveBuffer(video, settings.liveBufferWhilePausedMinutes);
 
-    const shouldResume =
-      savedPosition > 0 && !isLive() && video.duration > 0 && savedPosition < video.duration - 10;
-    if (!shouldResume) return;
+    const shouldResumeFromHistory =
+      historyPositionSeconds > 0 &&
+      !isLive() &&
+      video.duration > 0 &&
+      historyPositionSeconds < video.duration - 10;
+    if (!shouldResumeFromHistory) return;
 
-    state.resumePosition = savedPosition;
+    state.resumePositionSeconds = historyPositionSeconds;
     if (video.readyState >= 3) {
-      void resumeFrom(savedPosition, settings);
+      void resumeFromWatchHistory(historyPositionSeconds, settings);
     } else {
       video.addEventListener(
         'playing',
         () => {
-          if (state.resumePosition === savedPosition) void resumeFrom(savedPosition, settings);
+          // A manual seek during loading takes priority over watch history.
+          if (state.resumePositionSeconds !== historyPositionSeconds) return;
+          void resumeFromWatchHistory(historyPositionSeconds, settings);
         },
         { once: true },
       );
@@ -294,10 +312,10 @@ async function init(): Promise<void> {
   });
 
   setupLiveTimeDisplay(video);
-  setupResumeTracking(video);
-  setupPersistence(video);
+  trackPlaybackResumePosition(video);
+  setupPlaybackPersistence(video);
   setupKeyboard(controller);
-  setupGestures(controller);
+  setupPlayerGestures(controller);
   video.focus();
 }
 
