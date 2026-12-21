@@ -2,6 +2,8 @@
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please) and [.github/workflows/release.yml](../.github/workflows/release.yml).
 
+Pushes limited to `.github/`, root Markdown files, `docs/` or `tests/` skip the release check. Version bumps still trigger it. You can also run **Release** manually on `master`.
+
 1. Merge PRs to `master` with Conventional Commit titles.
 2. release-please opens or updates a **release PR** that bumps `package.json`, `.release-please-manifest.json` and `CHANGELOG.md`.
 3. Merging the release PR creates the tag and GitHub release. The workflow then:
