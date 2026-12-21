@@ -62,6 +62,11 @@ describe('validateSettings', () => {
     expect(validateSettings(DEFAULT_SETTINGS)).toEqual([]);
   });
 
+  it.each([0.1, 1.25, 8, 10])('persists the player speed %s', async (playbackRate) => {
+    await saveSettings({ playbackRate });
+    expect((await loadSettings()).playbackRate).toBe(playbackRate);
+  });
+
   it('rejects out-of-range values', () => {
     const errors = validateSettings({
       volume: 2,

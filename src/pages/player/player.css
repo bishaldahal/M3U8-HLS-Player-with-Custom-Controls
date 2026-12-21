@@ -206,11 +206,19 @@ media-time-range {
   }
 }
 
-@media (pointer: coarse) and (max-width: 480px) {
-  media-playback-rate-button {
-    display: none;
+@media (pointer: coarse) {
+  media-playback-rate-menu-button {
+    min-width: 44px;
+    min-height: 44px;
   }
+}
 
+media-playback-rate-menu {
+  max-height: min(60dvh, 360px);
+  overflow-y: auto;
+}
+
+@media (pointer: coarse) and (max-width: 480px) {
   media-time-display {
     padding-inline: 4px;
     font-size: 13px;
