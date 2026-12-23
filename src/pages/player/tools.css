@@ -1,18 +1,67 @@
 #playback-tools,
 #tool-feedback {
-  color-scheme: light dark;
+  color-scheme: dark;
   --tool-info: light-dark(#17658b, #83cdf7);
   --tool-success: light-dark(#207343, #76d995);
   --tool-error: light-dark(#bb2828, #ff8888);
 }
-:root[data-theme='light'] :is(#playback-tools, #tool-feedback) {
-  color-scheme: light;
-}
-:root[data-theme='dark'] :is(#playback-tools, #tool-feedback) {
-  color-scheme: dark;
+/* Keep feedback legible over video in either theme. */
+#tool-feedback {
+  --panel: #212120;
+  --ink: #fff;
+  --secondary: #d4d4ce;
+  --inset: #393937;
+  --accent: var(--gold);
 }
 #tools-button[aria-expanded='true'] {
   --media-icon-color: var(--gold);
+}
+:root[data-theme='light'] #playback-tools {
+  color-scheme: light;
+  --ink: #202827;
+  --secondary: #515e5c;
+  --canvas: #edf4f2;
+  --rule: #dfe6e4;
+  --edge: #c1d1ce;
+  --accent: #066964;
+  --meter: var(--accent);
+  --tool-info: var(--accent);
+  --tint: #d8f2ec;
+  accent-color: var(--accent);
+  caret-color: var(--ink);
+
+  h2,
+  h3,
+  #jump-form label {
+    color: #143e3c;
+  }
+  summary {
+    font-weight: 600;
+  }
+  :where(select, input:not([type='checkbox'], [type='range'])) {
+    background: var(--panel);
+    border-color: #7c8987;
+  }
+  input::placeholder {
+    color: var(--secondary);
+    opacity: 1;
+  }
+  button:disabled {
+    background: #f6f7f7;
+    color: #646f6d;
+    border-color: transparent;
+    opacity: 1;
+  }
+  details:not([open]) + details:not([open]) {
+    border-color: transparent;
+  }
+  [data-kind='warning'] {
+    color: #795000;
+  }
+  [aria-invalid='true'] {
+    border-color: var(--tool-error);
+    background: #fff4f2;
+  }
 }
 /* Leave the video, play button and timeline usable while adjusting tools. */
 media-controller:has(#playback-tools[open]) {
@@ -128,8 +177,25 @@ media-controller:has(#playback-tools[open]) :is(.gesture-layer, .center-play) {
 #playback-tools #start-timer {
   min-width: 82px;
 }
-#playback-tools button:enabled:hover {
-  box-shadow: inset 0 0 0 1px var(--meter);
+#playback-tools :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  #playback-tools button:enabled:hover {
+    box-shadow: inset 0 0 0 1px var(--meter);
+  }
+  #playback-tools summary:hover {
+    color: var(--accent);
+  }
+  #playback-tools label:has(input[type='checkbox']:enabled):hover {
+    color: var(--accent);
+    cursor: pointer;
+  }
+}
+#playback-tools :is(button:enabled, summary):active {
+  box-shadow: inset 0 0 0 2px var(--meter);
+  border-radius: 7px;
 }
 #playback-tools input[type='checkbox'] {
   margin: 0;
