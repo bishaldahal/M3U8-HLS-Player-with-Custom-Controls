@@ -302,7 +302,9 @@ async function init(): Promise<void> {
     state.mediaStreamType = controller.getAttribute('mediastreamtype');
     applySettings(settings);
     if (isLive()) applyLiveBuffer(video, settings.liveBufferWhilePausedMinutes);
+  });
 
+  const restoreWatchHistory = () => {
     const shouldResumeFromHistory =
       historyPositionSeconds > 0 &&
       !isLive() &&
@@ -324,7 +326,9 @@ async function init(): Promise<void> {
         { once: true },
       );
     }
-  });
+  };
+  // Decoder recovery can load metadata again at the current playback position.
+  video.addEventListener('loadedmetadata', restoreWatchHistory, { once: true });
 
   setupLiveTimeDisplay(video);
   trackPlaybackResumePosition(video);

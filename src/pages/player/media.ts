@@ -10,6 +10,7 @@ import {
   showPlaybackErrorUI,
   subscribeToNetworkErrors,
 } from './errors';
+import { createHlsErrorHandler } from './hls-recovery';
 import { resolveLiveResumePosition, getMergedLivePlaybackRanges } from './live-timeline';
 import { isLive, state } from './state';
 import type { EngineApi, StreamVideoElement } from './types';
@@ -123,6 +124,13 @@ export function setupPlaybackErrorHandlers(
   }
   const sourceHost = safeUrlParse(sourceUrl)?.host ?? '';
   const errors = createPlaybackErrorTracker(showPlaybackErrorUI);
+  const showError = (error: unknown) => {
+    const message =
+      error instanceof MediaError ? getMediaErrorMessage(error) : normalizeErrorMessage(error);
+    errors.show(`${label} Playback Error`, message);
+  };
+  const handleError =
+    streamType === 'hls' ? createHlsErrorHandler(video, sourceUrl, showError) : showError;
   const startedAt = Date.now();
   const boundNativeVideos = new WeakSet<HTMLVideoElement>();
   let started = false;
@@ -145,7 +153,8 @@ export function setupPlaybackErrorHandlers(
 
   const showMediaError = (mediaError: MediaError | null | undefined) => {
     if (mediaError?.code === MediaError.MEDIA_ERR_ABORTED) return;
-    errors.show(`${label} Playback Error`, getMediaErrorMessage(mediaError));
+    if (!mediaError) return showError(getMediaErrorMessage(mediaError));
+    handleError(mediaError);
   };
 
   const onStarted = () => {
@@ -211,11 +220,12 @@ export function setupPlaybackErrorHandlers(
     }
   }, MONITOR_INTERVAL_MS);
 
-  const onElementError = (event: Event) => {
-    const payload = (event as CustomEvent).detail ?? event;
+  const handleEngineError = (payload: unknown) => {
     if (isRecoverableEngineError(payload)) return;
-    errors.show(`${label} Playback Error`, normalizeErrorMessage(payload));
+    handleError(payload);
   };
+  const onElementError = (event: Event) =>
+    handleEngineError((event as CustomEvent).detail ?? event);
   video.addEventListener('error', () => showMediaError(video.error));
   video.addEventListener('hlsError', onElementError);
   video.addEventListener('dashError', onElementError);
@@ -225,8 +235,7 @@ export function setupPlaybackErrorHandlers(
       bindNativeVideo();
       const onEngineError = (...args: unknown[]) => {
         const payload = args.length > 1 ? args[1] : args[0];
-        if (isRecoverableEngineError(payload)) return;
-        errors.show(`${label} Playback Error`, normalizeErrorMessage(payload));
+        handleEngineError(payload);
       };
       api.on?.('error', onEngineError);
       if (streamType === 'hls') api.on?.('hlsError', onEngineError);

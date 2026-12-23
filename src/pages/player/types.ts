@@ -1,5 +1,17 @@
 export type Listener = (...args: unknown[]) => void;
 
+export type HlsLoadPolicyName = 'manifestLoadPolicy' | 'playlistLoadPolicy' | 'fragLoadPolicy';
+
+interface HlsLoadPolicy {
+  default: Record<string, unknown>;
+}
+
+type HlsConfig = Partial<Record<HlsLoadPolicyName, HlsLoadPolicy>> & {
+  maxBufferLength?: number;
+  maxMaxBufferLength?: number;
+  maxBufferSize?: number;
+};
+
 /** Subset of the hls.js / dash.js instance APIs exposed by `<hls-video>` / `<dash-video>`. */
 export interface EngineApi {
   on?(event: string, listener: Listener): void;
@@ -18,8 +30,13 @@ export interface EngineApi {
   ): void;
   updateSettings?(settings: Record<string, unknown>): void;
   latestLevelDetails?: { type?: string | null } | null;
-  /** hls.js (mutable, read on every buffer tick) */
-  config?: Record<string, unknown>;
+  /** hls.js */
+  readonly levels?: readonly unknown[];
+  readonly loadingEnabled?: boolean;
+  loadSource?(url: string): void;
+  startLoad?(position?: number): void;
+  recoverMediaError?(): void;
+  config?: HlsConfig;
 }
 
 export type StreamVideoElement = HTMLVideoElement & {
