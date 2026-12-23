@@ -18,6 +18,7 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 - Per-host site headers (`Referer`, `Origin`, cookies...) for streams that only play on their own site
 - Live streams keep buffering while paused (configurable) and resume where you left off
 - Press `0` or `Home` to rewind a live stream to the earliest available footage, including buffered video
+- Choose **Settings → Playback → Preferred video quality** for new HLS and DASH streams. Auto adapts to bandwidth. Choose Highest, Lowest, or a resolution from 360p to 1440p for a fixed quality. If the target is missing, the player uses Auto for that stream. Manual changes apply only to the current player.
 - Switch quality while catching up on a live DASH stream without discarding buffered footage
 - Controls built on [media-chrome](https://github.com/muxinc/media-chrome), with customizable shortcuts in **Settings → Keyboard Shortcuts**
 - Double-tap left or right to seek 10 seconds backward or forward, or double-tap the center to toggle fullscreen

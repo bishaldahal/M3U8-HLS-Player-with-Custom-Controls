@@ -29,6 +29,7 @@ import {
   setupPlaybackErrorHandlers,
   trackPlaybackResumePosition,
 } from './media';
+import { applyPreferredQuality } from './quality';
 import { setupReviewPrompt } from './review';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
@@ -298,6 +299,7 @@ async function init(): Promise<void> {
   const video = playStream(controller, url, type);
   if (!video) return;
   state.video = video;
+  if (isManifestType(type)) applyPreferredQuality(video, settings.preferredQuality);
 
   video.addEventListener('loadedmetadata', () => {
     state.mediaStreamType = controller.getAttribute('mediastreamtype');

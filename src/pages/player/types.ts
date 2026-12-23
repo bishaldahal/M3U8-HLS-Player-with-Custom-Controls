@@ -13,6 +13,7 @@ type HlsConfig = Partial<Record<HlsLoadPolicyName, HlsLoadPolicy>> & {
 };
 
 interface HlsLevel {
+  videoRange?: string;
   videoCodec?: string;
   audioCodec?: string;
   bitrate?: number;
@@ -58,8 +59,13 @@ export interface EngineApi {
   config?: HlsConfig;
 }
 
+export interface VideoRenditions extends ArrayLike<{ height?: number; bitrate?: number }> {
+  selectedIndex: number;
+  addEventListener?: EventTarget['addEventListener'];
+}
+
 export type StreamVideoElement = HTMLVideoElement & {
   api?: EngineApi;
   nativeEl?: HTMLVideoElement;
-  videoRenditions?: ArrayLike<{ height?: number }> & { selectedIndex: number };
+  videoRenditions?: VideoRenditions;
 };
