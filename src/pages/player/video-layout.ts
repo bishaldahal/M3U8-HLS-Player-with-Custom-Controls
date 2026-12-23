@@ -57,6 +57,14 @@ export function setupLayout(
     notify('Layout reset to fit at 100% zoom.', 'layout');
   });
   new ResizeObserver(update).observe(viewport);
+
+  return function cycleVideoSizing() {
+    fit.selectedIndex = (fit.selectedIndex + 1) % fit.options.length;
+    update();
+    const mode = fit.selectedOptions[0].label;
+    const ratio = fit.value === 'crop' ? ' ' + crop.selectedOptions[0].label : '';
+    notify(`Video sizing · ${mode}${ratio}`, 'layout', 'info');
+  };
 }
 
 export async function captureFrame(video: StreamVideoElement) {

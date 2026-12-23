@@ -36,7 +36,7 @@ Select the wrench button or press `t`. Most tools apply to the current tab.
 
 - **Step through frames.** Use `,` and `.` to step backward and forward. Set 1–120 frames per press and an optional FPS override (1–240, including fractional rates). Both settings are remembered. Auto uses recent frame timestamps and estimates unseen frames, so variable-rate seeking can be approximate.
 - **Jump and repeat.** Press `g` to enter `mm:ss` or `hh:mm:ss`. Live times start at the earliest playable point. Set A with `[`, set B with `]`, and clear the loop with `\`. If A expires on a live stream the loop clears. Whole-video repeat and A–B repeat are mutually exclusive.
-- **Adjust the picture.** Choose fit, fill, stretch, a crop ratio or original size. Rotate, zoom and pan without moving the controls. **Save frame** downloads the original frame as a PNG when the browser permits capture.
+- **Adjust the picture.** Press `v` to cycle through Fit, Fill, Stretch, Crop and Original size. Choose a crop ratio under **Video layout**. Rotate, zoom and pan without moving the controls. **Save frame** downloads the original frame as a PNG when the browser permits capture.
 - **Set a sleep timer** to pause playback after 1–1440 minutes, even when repeating.
 - **Skip silence** speeds up quiet gaps at 4× after half a second and restores your speed when sound returns. Replaying a known gap skips ahead to just before speech resumes. This optional feature needs an unmuted, accessible audio track on a supported on-demand video.
 
@@ -51,6 +51,7 @@ Select the wrench button or press `t`. Most tools apply to the current tab.
 | `,` / `.`   | Previous / next frame | `0`–`9`   | Seek to 0–90 %              |
 | `Home`      | Seek to start         | `End`     | Seek to end                 |
 | `p` / `P`   | Enter / exit PiP      | `?`       | Toggle the shortcuts dialog |
+| `v`         | Cycle video sizing    | `t`       | Toggle playback tools       |
 | `c`         | Toggle subtitles      | `Esc`     | Close the shortcuts dialog  |
 
 ## Streams that only play on their own site

@@ -254,12 +254,13 @@ export function setupPlaybackTools(
   const frames = setupFrameSteps(video, settings, notify);
   const repeat = setupRepeat(video, notify);
   setupSleepTimer(video, notify);
-  setupLayout(video, controller, dialog, notify);
+  const cycleVideoSizing = setupLayout(video, controller, dialog, notify);
   setupSilence(video, speed, notify);
 
   return {
     ...repeat,
     ...frames,
+    cycleVideoSizing,
     playbackTools: toggle,
     jumpToTime() {
       open();
