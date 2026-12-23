@@ -102,11 +102,12 @@
         <header>
           <h2 id="tools-heading" autofocus tabindex="-1">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wrench" /></svg>Playback tools
+            <kbd data-shortcut="playbackTools"></kbd>
           </h2>
           <button id="tools-close" aria-label="Close playback tools">×</button>
         </header>
         <form id="jump-form" novalidate>
-          <label for="jump-time">Jump to time</label>
+          <label for="jump-time">Jump to time <kbd data-shortcut="jumpToTime"></kbd></label>
           <input
             id="jump-time"
             aria-describedby="jump-error live-jump"
@@ -125,9 +126,9 @@
             <label><input type="checkbox" id="repeat-video" /> Repeat whole video</label>
           </div>
           <div class="tool-row" id="loop-buttons">
-            <button id="mark-a">Set A</button>
-            <button id="mark-b">Set B</button>
-            <button id="clear-loop">Clear</button>
+            <button id="mark-a">Set A <kbd data-shortcut="markA"></kbd></button>
+            <button id="mark-b">Set B <kbd data-shortcut="markB"></kbd></button>
+            <button id="clear-loop">Clear <kbd data-shortcut="clearLoop"></kbd></button>
           </div>
           <p id="loop-status"></p>
         </section>
@@ -142,7 +143,7 @@
           <summary>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 5v14M20 5v14M9 5l8 7-8 7z" /></svg
-            >Frame stepping
+            >Frame stepping <span class="tool-value" id="frame-summary"></span>
           </summary>
           <div class="tool-row">
             <label for="frame-step">Frames per press</label>
@@ -170,8 +171,8 @@
           <p id="frame-error" class="tool-error" role="alert"></p>
           <p>Leave FPS blank for automatic detection.</p>
           <div class="tool-row">
-            <button id="step-back">Previous</button>
-            <button id="step-forward">Next</button>
+            <button id="step-back">Previous <kbd data-shortcut="prevFrame"></kbd></button>
+            <button id="step-forward">Next <kbd data-shortcut="nextFrame"></kbd></button>
           </div>
         </details>
         <details>
@@ -179,10 +180,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="5" width="20" height="14" rx="2" />
               <path d="M6 12V9h4m4 6h4v-3" /></svg
-            >Video layout
+            >Video layout <span class="tool-value" id="layout-summary"></span>
           </summary>
           <div class="tool-row">
-            <label for="video-fit">Sizing</label>
+            <label for="video-fit">Sizing <kbd data-shortcut="cycleVideoSizing"></kbd></label>
             <select id="video-fit">
               <option value="contain">Fit</option>
               <option value="cover">Fill</option>
@@ -229,7 +230,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l4 2" /></svg
-            >Sleep timer and silence <span id="timer-status" role="timer"></span>
+            >Sleep timer and silence
+            <span class="tool-value"
+              ><span id="timer-status" role="timer"></span><span id="silence-summary"></span
+            ></span>
           </summary>
           <form id="timer-form">
             <label for="sleep-minutes">Minutes</label>

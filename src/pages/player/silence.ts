@@ -54,6 +54,7 @@ type CapturableVideo = HTMLVideoElement & { captureStream?: () => MediaStream };
 export function setupSilence(video: StreamVideoElement, speed: PlaybackSpeed, notify: Notify) {
   const media: CapturableVideo = video.nativeEl ?? video;
   const toggle = document.querySelector<HTMLInputElement>('#skip-silence')!;
+  const summary = document.querySelector<HTMLElement>('#silence-summary')!;
   const status = document.querySelector<HTMLElement>('#silence-status')!;
   let stream: MediaStream | undefined;
   let audio: AudioContext | undefined;
@@ -80,6 +81,7 @@ export function setupSilence(video: StreamVideoElement, speed: PlaybackSpeed, no
     audio = undefined;
     detector = undefined;
     toggle.checked = false;
+    summary.textContent = '';
     showStatus('');
   }
 
@@ -132,6 +134,7 @@ export function setupSilence(video: StreamVideoElement, speed: PlaybackSpeed, no
     }
     try {
       start();
+      summary.textContent = 'Skip silence';
       if (media.muted) notify('Unmute to skip quiet sections.', 'muted', 'warning');
       else notify('Quiet sections will play at 4×.', 'waveform');
     } catch {
