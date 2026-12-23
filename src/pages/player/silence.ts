@@ -1,7 +1,7 @@
 import type { PlaybackSpeed } from './playback-speed';
 import { seekToPosition } from './seeking';
 import { isLive } from './state';
-import type { StreamVideoElement } from './types';
+import type { Notify, StreamVideoElement, ToolMessage } from './types';
 
 const SAMPLE_MS = 40;
 const QUIET_RMS = 0.003;
@@ -51,17 +51,20 @@ export class SilenceDetector {
 
 type CapturableVideo = HTMLVideoElement & { captureStream?: () => MediaStream };
 
-export function setupSilence(
-  video: StreamVideoElement,
-  speed: PlaybackSpeed,
-  notify: (message: string) => void,
-) {
+export function setupSilence(video: StreamVideoElement, speed: PlaybackSpeed, notify: Notify) {
   const media: CapturableVideo = video.nativeEl ?? video;
   const toggle = document.querySelector<HTMLInputElement>('#skip-silence')!;
+  const status = document.querySelector<HTMLElement>('#silence-status')!;
   let stream: MediaStream | undefined;
   let audio: AudioContext | undefined;
   let timer: number;
   let detector: SilenceDetector | undefined;
+
+  function showStatus(message: string, kind: ToolMessage = 'info') {
+    if (status.textContent === message) return;
+    status.dataset.kind = kind;
+    status.textContent = message;
+  }
 
   function interrupt() {
     detector?.interrupt();
@@ -77,6 +80,7 @@ export function setupSilence(
     audio = undefined;
     detector = undefined;
     toggle.checked = false;
+    showStatus('');
   }
 
   function start() {
@@ -93,14 +97,17 @@ export function setupSilence(
     detector = new SilenceDetector();
 
     timer = window.setInterval(() => {
-      if (!detector || track.readyState === 'ended') return stop();
+      if (!detector || track.readyState === 'ended') return unavailable();
       const playing = !media.paused && !media.seeking && media.readyState >= 3;
       if (!playing || media.muted || track.muted || speed.boosted || audio?.state !== 'running') {
+        if (media.muted) showStatus('Unmute the video to start skipping silence.', 'warning');
+        else showStatus('Waiting for audio…');
         return interrupt();
       }
 
       analyser.getFloatTimeDomainData(samples);
       const action = detector.sample(media.currentTime, isQuiet(samples));
+      showStatus(action === 'accelerate' ? 'Quiet gap · 4×' : 'Listening for silence');
       if (action === 'restore') speed.end('silence');
       else if (action === 'accelerate') speed.begin('silence');
       else seekToPosition(media, action.seekTo);
@@ -113,13 +120,20 @@ export function setupSilence(
 
   function unavailable() {
     stop();
-    notify('Silence skipping needs accessible audio in a supported on-demand video.');
+    const message = 'Silence skipping needs an on-demand video with audio the player can read.';
+    showStatus(message, 'error');
+    notify('Can’t skip silence in this video.', 'waveform', 'error');
   }
 
   toggle.onchange = () => {
-    if (!toggle.checked) return stop();
+    if (!toggle.checked) {
+      stop();
+      return notify('Silence skipping turned off.', 'waveform');
+    }
     try {
       start();
+      if (media.muted) notify('Unmute to skip quiet sections.', 'muted', 'warning');
+      else notify('Quiet sections will play at 4×.', 'waveform');
     } catch {
       unavailable();
     }

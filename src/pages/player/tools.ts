@@ -1,82 +1,147 @@
 import './tools.css';
+import { actionIcon } from '../../lib/action-icon';
 import { saveSettings, type PlayerSettings } from '../../lib/settings';
-import { formatTime } from '../../lib/time';
+import { formatFrameTime, formatTime } from '../../lib/time';
 import { trackFrames } from './frames';
 import type { PlaybackSpeed } from './playback-speed';
 import { setupRepeat } from './repeat';
 import { jumpPosition, parseTimestamp, seekToPosition } from './seeking';
 import { setupSilence } from './silence';
 import { isLive } from './state';
-import type { StreamVideoElement } from './types';
+import type { Notify, StreamVideoElement } from './types';
 import { captureFrame, setupLayout } from './video-layout';
 
 export type PlaybackTools = ReturnType<typeof setupPlaybackTools>;
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function setupSleepTimer(video: HTMLVideoElement, notify: (text: string) => void) {
+function setupNotifications(): Notify {
+  const feedback = byId('tool-feedback');
+  const message = byId('tool-message');
+  const dismiss = byId<HTMLButtonElement>('dismiss-feedback');
+  const countdown = byId('tool-countdown');
+  const canHover = matchMedia('(hover: hover)');
+  let timer: Animation | undefined;
+
+  function clear() {
+    timer?.cancel();
+    timer = undefined;
+    message.replaceChildren();
+    dismiss.hidden = true;
+    delete feedback.dataset.kind;
+  }
+
+  function updateTimer() {
+    if ((canHover.matches && feedback.matches(':hover')) || dismiss.matches(':focus'))
+      timer?.pause();
+    else timer?.play();
+  }
+
+  dismiss.append(actionIcon('close'));
+  dismiss.onclick = clear;
+  dismiss.onfocus = dismiss.onblur = updateTimer;
+  feedback.onmouseenter = feedback.onmouseleave = updateTimer;
+
+  return (text, icon, kind = 'success') => {
+    timer?.cancel();
+    feedback.dataset.kind = kind;
+    const label = document.createElement('span');
+    label.textContent = text;
+    message.replaceChildren(actionIcon(icon), label);
+    dismiss.hidden = false;
+    const duration = kind === 'error' || kind === 'warning' || text.length > 48 ? 6000 : 4000;
+    timer = countdown.animate({ transform: ['scaleX(1)', 'scaleX(0)'] }, duration);
+    timer.onfinish = clear;
+    updateTimer();
+  };
+}
+
+function setupSleepTimer(video: HTMLVideoElement, notify: Notify) {
   const minutes = byId<HTMLInputElement>('sleep-minutes');
   const status = byId('timer-status');
+  const start = byId('start-timer');
   const cancel = byId<HTMLButtonElement>('stop-timer');
   let timer: number;
   let deadline: number;
 
   function stop() {
     clearInterval(timer);
+    start.textContent = 'Start';
     cancel.disabled = true;
-    status.textContent = 'Timer off';
+    status.textContent = '';
   }
 
   function tick() {
     const remaining = Math.ceil((deadline - Date.now()) / 1000);
     if (remaining > 0) {
-      status.textContent = 'Pausing in ' + formatTime(remaining);
+      status.textContent = formatTime(remaining);
       return;
     }
     stop();
     video.pause();
-    notify('Sleep timer finished');
+    notify('Sleep timer paused playback.', 'timer');
   }
 
-  cancel.onclick = stop;
+  cancel.onclick = () => {
+    stop();
+    notify('Sleep timer cancelled.', 'timer');
+  };
   byId('timer-form').onsubmit = (event) => {
     event.preventDefault();
+    const delay = minutes.valueAsNumber;
+    notify(`Playback will pause in ${delay} min.`, 'timer');
     clearInterval(timer);
-    deadline = Date.now() + minutes.valueAsNumber * 60000;
+    deadline = Date.now() + delay * 60000;
+    start.textContent = 'Restart';
     cancel.disabled = false;
     timer = window.setInterval(tick, 1000);
     tick();
   };
 }
 
-function setupFrameSteps(
-  video: StreamVideoElement,
-  settings: PlayerSettings,
-  notify: (message: string) => void,
-) {
+function setupFrameSteps(video: StreamVideoElement, settings: PlayerSettings, notify: Notify) {
   const stepSize = byId<HTMLInputElement>('frame-step');
   const fps = byId<HTMLInputElement>('frame-fps');
+  const error = byId('frame-error');
   const frameTarget = trackFrames(video);
-  stepSize.value = String(settings.frameStep);
-  fps.value = settings.frameRateOverride ? String(settings.frameRateOverride) : '';
+  let { frameStep, frameRateOverride } = settings;
+
+  function showFrameSettings() {
+    stepSize.value = String(frameStep);
+    fps.value = frameRateOverride ? String(frameRateOverride) : '';
+  }
 
   function saveFrameSettings() {
-    if (!stepSize.reportValidity() || !fps.reportValidity()) return;
-    const frameStep = stepSize.valueAsNumber;
-    const frameRateOverride = Number(fps.value);
-    void saveSettings({ frameStep, frameRateOverride }).catch(() =>
-      notify('Could not save frame settings.'),
-    );
+    if (!stepSize.validity.valid || !fps.validity.valid) {
+      error.textContent = !stepSize.validity.valid
+        ? `Enter 1–120 whole frames. Restored ${frameStep}.`
+        : `Enter 1–240 FPS or leave blank. Restored ${frameRateOverride || 'Auto'}.`;
+      showFrameSettings();
+      return;
+    }
+    error.textContent = '';
+    frameStep = stepSize.valueAsNumber;
+    frameRateOverride = Number(fps.value);
+    void saveSettings({ frameStep, frameRateOverride }).catch(() => {
+      error.textContent = 'Frame settings apply here but could not be saved.';
+    });
   }
 
   function step(direction: number) {
-    if (!stepSize.reportValidity() || !fps.reportValidity()) return;
-    const target = frameTarget(direction * stepSize.valueAsNumber, Number(fps.value));
+    if (video.readyState < 1) return notify('Wait for the video to load.', 'timer', 'warning');
+    const target = frameTarget(direction * frameStep, frameRateOverride);
     seekToPosition(video, Math.max(0, target));
+    notify(
+      `${direction < 0 ? 'Back' : 'Forward'} to ${formatFrameTime(video.currentTime)}`,
+      direction < 0 ? 'frameBack' : 'frameForward',
+      'info',
+    );
   }
 
   const prevFrame = () => step(-1);
   const nextFrame = () => step(1);
+  showFrameSettings();
+  stepSize.oninput = fps.oninput = () => (error.textContent = '');
   stepSize.onchange = fps.onchange = saveFrameSettings;
   byId('step-back').onclick = prevFrame;
   byId('step-forward').onclick = nextFrame;
@@ -91,27 +156,14 @@ export function setupPlaybackTools(
   settings: PlayerSettings,
 ) {
   const dialog = byId<HTMLDialogElement>('playback-tools');
-  const feedback = byId('tool-feedback');
-  const status = byId('tools-status');
+  const jumpError = byId('jump-error');
   const time = byId<HTMLInputElement>('jump-time');
   const button = byId<HTMLElement & { handleClick(): void }>('tools-button');
-  let hideFeedback: number;
-
-  function notify(message: string) {
-    if (dialog.open) {
-      status.textContent = message;
-      return;
-    }
-    feedback.textContent = message;
-    feedback.hidden = false;
-    clearTimeout(hideFeedback);
-    hideFeedback = window.setTimeout(() => (feedback.hidden = true), 2400);
-  }
+  const notify = setupNotifications();
 
   function open() {
     byId('live-jump').hidden = !isLive();
     if (dialog.open) return;
-    status.textContent = '';
 
     const menu = controller.querySelector<HTMLElement>('[role="menu"]:not([hidden])');
     if (menu) menu.hidden = true;
@@ -152,30 +204,57 @@ export function setupPlaybackTools(
     }
   });
 
+  time.oninput = () => {
+    time.removeAttribute('aria-invalid');
+    jumpError.textContent = '';
+  };
   byId('jump-form').onsubmit = (event) => {
     event.preventDefault();
     const seconds = parseTimestamp(time.value);
-    if (seconds === undefined) return notify('Enter mm:ss or hh:mm:ss.');
-    const target = jumpPosition(video, seconds, isLive());
-    if (target === undefined) return notify('No playable range yet.');
+    if (seconds === undefined) {
+      time.setAttribute('aria-invalid', 'true');
+      jumpError.textContent = 'Enter a time like 02:30 or 1:02:30.';
+      time.focus();
+      time.select();
+      return;
+    }
+    const live = isLive();
+    const target = jumpPosition(video, seconds, live);
+    if (target === undefined)
+      return notify('Can’t seek yet. Try again shortly.', 'jump', 'warning');
     seekToPosition(video, target);
     dialog.close();
+    if (live) {
+      const start = jumpPosition(video, 0, true) ?? 0;
+      notify(`Jumped ${formatTime(target - start)} into the stream.`, 'jump');
+    } else if (target < seconds) {
+      notify(`Jumped to the end at ${formatTime(target)}.`, 'jump', 'warning');
+    } else {
+      notify(`Jumped to ${formatTime(target)} of ${formatTime(video.duration)}.`, 'jump');
+    }
   };
 
-  byId('capture-frame').onclick = async () => {
+  const capture = byId<HTMLButtonElement>('capture-frame');
+  capture.onclick = async () => {
+    if (capture.ariaBusy === 'true') return;
+    capture.ariaBusy = 'true';
     try {
-      await captureFrame(video);
-      notify('PNG download started.');
+      const filename = await captureFrame(video);
+      notify(`Downloading ${filename}`, 'camera');
     } catch (error) {
-      if (error instanceof DOMException) notify('The browser blocked capture of this video.');
-      else notify(error instanceof Error ? error.message : 'Could not save frame.');
+      if (error instanceof DOMException)
+        notify('Browser blocked frame capture.', 'camera', 'error');
+      else
+        notify(error instanceof Error ? error.message : 'Could not save frame.', 'camera', 'error');
+    } finally {
+      capture.ariaBusy = 'false';
     }
   };
 
   const frames = setupFrameSteps(video, settings, notify);
   const repeat = setupRepeat(video, notify);
   setupSleepTimer(video, notify);
-  setupLayout(video, controller, dialog);
+  setupLayout(video, controller, dialog, notify);
   setupSilence(video, speed, notify);
 
   return {

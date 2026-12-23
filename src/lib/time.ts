@@ -9,6 +9,11 @@ export function formatTime(seconds: number): string {
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
 }
 
+export function formatFrameTime(seconds: number): string {
+  const ms = Math.round(Math.max(0, seconds) * 1000);
+  return formatTime(ms / 1000) + '.' + String(ms % 1000).padStart(3, '0');
+}
+
 export function formatRelativeTime(timestamp: number, now = Date.now()): string {
   const diff = now - timestamp;
   const minutes = Math.floor(diff / 60_000);

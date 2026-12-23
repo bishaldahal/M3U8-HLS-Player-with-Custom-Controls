@@ -88,7 +88,16 @@
         <media-pip-button></media-pip-button>
         <media-fullscreen-button></media-fullscreen-button>
       </media-control-bar>
-      <div id="tool-feedback" slot="dialog" noautohide role="status" hidden></div>
+      <div id="tool-feedback" slot="dialog" noautohide>
+        <span id="tool-countdown" aria-hidden="true"></span>
+        <span id="tool-message" role="status" aria-atomic="true"></span>
+        <button
+          id="dismiss-feedback"
+          type="button"
+          aria-label="Dismiss notification"
+          hidden
+        ></button>
+      </div>
       <dialog slot="dialog" noautohide id="playback-tools" aria-labelledby="tools-heading">
         <header>
           <h2 id="tools-heading" autofocus tabindex="-1">
@@ -96,22 +105,31 @@
           </h2>
           <button id="tools-close" aria-label="Close playback tools">×</button>
         </header>
-        <form id="jump-form">
+        <form id="jump-form" novalidate>
           <label for="jump-time">Jump to time</label>
-          <input id="jump-time" placeholder="mm:ss or hh:mm:ss" autocomplete="off" required />
+          <input
+            id="jump-time"
+            aria-describedby="jump-error live-jump"
+            enterkeyhint="go"
+            placeholder="mm:ss or hh:mm:ss"
+            autocomplete="off"
+            required
+          />
           <button>Go</button>
         </form>
+        <p id="jump-error" class="tool-error" role="alert"></p>
         <p id="live-jump" hidden>Time from the earliest available footage.</p>
         <section aria-labelledby="loop-title">
           <div class="tool-row">
             <h3 id="loop-title">A–B repeat</h3>
-            <label><input type="checkbox" id="repeat-video" /> Repeat video</label>
+            <label><input type="checkbox" id="repeat-video" /> Repeat whole video</label>
           </div>
           <div class="tool-row" id="loop-buttons">
             <button id="mark-a">Set A</button>
             <button id="mark-b">Set B</button>
             <button id="clear-loop">Clear</button>
           </div>
+          <p id="loop-status"></p>
         </section>
         <button id="capture-frame">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -128,13 +146,29 @@
           </summary>
           <div class="tool-row">
             <label for="frame-step">Frames per press</label>
-            <input id="frame-step" type="number" min="1" max="120" required />
+            <input
+              id="frame-step"
+              aria-describedby="frame-error"
+              type="number"
+              min="1"
+              max="120"
+              required
+            />
           </div>
           <div class="tool-row">
             <label for="frame-fps">FPS override</label>
-            <input id="frame-fps" type="number" min="1" max="240" step="any" placeholder="Auto" />
+            <input
+              id="frame-fps"
+              aria-describedby="frame-error"
+              type="number"
+              min="1"
+              max="240"
+              step="any"
+              placeholder="Auto"
+            />
           </div>
-          <p>Leave blank to detect the frame rate automatically.</p>
+          <p id="frame-error" class="tool-error" role="alert"></p>
+          <p>Leave FPS blank for automatic detection.</p>
           <div class="tool-row">
             <button id="step-back">Previous</button>
             <button id="step-forward">Next</button>
@@ -181,11 +215,11 @@
             <input type="range" id="video-zoom" min="50" max="400" value="100" step="5" />
           </div>
           <div class="tool-row">
-            <label for="pan-x">Pan left/right</label>
+            <label for="pan-x">Pan left/right <span id="pan-x-value"></span></label>
             <input type="range" id="pan-x" min="-100" max="100" value="0" />
           </div>
           <div class="tool-row">
-            <label for="pan-y">Pan up/down</label>
+            <label for="pan-y">Pan up/down <span id="pan-y-value"></span></label>
             <input type="range" id="pan-y" min="-100" max="100" value="0" />
           </div>
           <button id="layout-reset">Reset layout</button>
@@ -195,22 +229,25 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l4 2" /></svg
-            >Sleep timer and silence
+            >Sleep timer and silence <span id="timer-status" role="timer"></span>
           </summary>
           <form id="timer-form">
             <label for="sleep-minutes">Minutes</label>
             <input type="number" id="sleep-minutes" min="1" max="1440" value="30" required />
-            <button>Start</button>
+            <button id="start-timer">Start</button>
             <button type="button" id="stop-timer" disabled>Cancel</button>
           </form>
-          <p id="timer-status">Timer off</p>
-          <label><input type="checkbox" id="skip-silence" /> Skip silence</label>
+
+          <label
+            ><input type="checkbox" id="skip-silence" aria-describedby="silence-status" /> Skip
+            silence</label
+          >
+          <p id="silence-status"></p>
           <p>
             After 0.5 seconds of silence, playback speeds up to 4×. Replaying skips known gaps.
             Requires accessible, unmuted audio.
           </p>
         </details>
-        <div role="status" id="tools-status"></div>
       </dialog>
     </media-controller>
 

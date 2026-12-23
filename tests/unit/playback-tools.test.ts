@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatFrameTime } from '../../src/lib/time';
 import { validateSettings } from '../../src/lib/settings';
 import { FrameHistory } from '../../src/pages/player/frames';
 import { setupRepeat } from '../../src/pages/player/repeat';
@@ -9,6 +10,13 @@ import { PlaybackSpeed } from '../../src/pages/player/playback-speed';
 import { state } from '../../src/pages/player/state';
 
 describe('frame stepping', () => {
+  it('shows sub-second changes and carries rounding across minute boundaries', () => {
+    expect(formatFrameTime(0)).toBe('0:00.000');
+    expect(formatFrameTime(1 / 60)).toBe('0:00.017');
+    expect(formatFrameTime(59.9999)).toBe('1:00.000');
+    expect(formatFrameTime(3600.25)).toBe('1:00:00.250');
+  });
+
   it.each([24, 25, 29.97, 30, 48, 50, 59.94, 60])(
     'follows %s FPS instead of assuming 48',
     (fps) => {
@@ -122,8 +130,13 @@ it('clears live A–B markers when the first position expires', () => {
     toggleAttribute: vi.fn(),
     getAttribute: () => '10:50',
   };
+  const status = { textContent: '' };
   vi.stubGlobal('document', {
-    querySelector: (sel: string) => (sel === 'media-time-range' ? range : {}),
+    querySelector(sel: string) {
+      if (sel === 'media-time-range') return range;
+      if (sel === '#loop-status') return status;
+      return { toggleAttribute: vi.fn() };
+    },
   });
   const video = Object.assign(new EventTarget(), {
     readyState: 4,
@@ -136,12 +149,18 @@ it('clears live A–B markers when the first position expires', () => {
   const notify = vi.fn();
   const repeat = setupRepeat(video, notify);
   repeat.markA();
-  video.currentTime = 15;
+  expect(status.textContent).toContain('0:12.000');
   repeat.markB();
+  expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('past A'), 'marker', 'warning');
+  video.currentTime = 12.125;
+  repeat.markB();
+  expect(status.textContent).toContain('0:12.000 – 0:12.125');
+  expect(notify).toHaveBeenLastCalledWith('Looping 0:12.000–0:12.125', 'repeat');
   expect(video.currentTime).toBe(12);
   Object.assign(video, { buffered: ranges(20, 30), seekable: ranges(20, 60) });
   vi.advanceTimersByTime(1000);
-  expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('expired'));
+  expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('expired'), 'marker', 'warning');
+  expect(status.textContent).toBe('');
   expect(range.toggleAttribute).toHaveBeenCalledWith('data-a', false);
   expect(vi.getTimerCount()).toBe(0);
 });
