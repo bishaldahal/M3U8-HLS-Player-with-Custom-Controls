@@ -4,7 +4,7 @@ import {
   trackPlaybackResumePosition,
 } from '../../src/pages/player/media';
 import type { StreamVideoElement } from '../../src/pages/player/types';
-import { seekToPlaybackFraction } from '../../src/pages/player/keyboard';
+import { seekToPlaybackFraction } from '../../src/pages/player/seeking';
 import {
   resolveLiveResumePosition,
   getMergedLivePlaybackRanges,

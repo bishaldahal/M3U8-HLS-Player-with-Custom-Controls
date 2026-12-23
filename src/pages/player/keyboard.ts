@@ -4,233 +4,122 @@ import {
   defaultBindings,
   nextPlaybackRate,
   renderShortcuts,
-  type ShortcutAction,
   watchShortcutBindings,
+  type ShortcutAction,
   type ShortcutBindings,
 } from '../../lib/shortcuts';
-import { getLivePositionForPlayableFraction, getMergedLivePlaybackRanges } from './live-timeline';
 import { isDrmPopupOpen } from './drm';
-import { isLive, state } from './state';
+import type { PlaybackSpeed } from './playback-speed';
+import { seekBySeconds, seekToEnd, seekToPlaybackFraction } from './seeking';
+import { setupSpaceBoost } from './space-boost';
 import type { StreamVideoElement } from './types';
 
-const ASSUMED_FRAME_RATE = 48;
-
-let keyMap = buildKeyMap(defaultBindings());
-
-function isTypingInInput(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
-
-/** media-chrome controls (sliders, menus, buttons) declare the keys they handle themselves. */
-function isKeyUsedByTarget(target: EventTarget | null, key: string): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const used =
+/** Media Chrome sliders, menus and buttons handle their own navigation keys. */
+function controlUsesKey(target: HTMLElement, key: string) {
+  const keys =
     target.getAttribute('keysused')?.split(' ') ??
     (target as HTMLElement & { keysUsed?: string[] }).keysUsed ??
     [];
-  return used.some((k) => (k === 'Space' ? ' ' : k) === key);
+  return keys.includes(key) || (key === ' ' && keys.includes('Space'));
 }
 
-function seekToPosition(video: HTMLVideoElement, targetTimeSeconds: number): void {
-  if (!Number.isFinite(targetTimeSeconds)) return;
-  video.currentTime = targetTimeSeconds;
-  // Play can fire before seeked, so invalidate the old pause position immediately.
-  state.resumePositionSeconds = video.currentTime;
-}
-
-export function seekToPlaybackFraction(video: StreamVideoElement, playbackFraction: number): void {
-  if (!isLive()) {
-    seekToPosition(video, video.duration * playbackFraction);
-    return;
-  }
-  // The first segment of a sliding HLS playlist can expire during the seek.
-  // Start at the oldest retained footage so hls.js doesn't jump back to live.
-  if (
-    playbackFraction === 0 &&
-    state.streamType === 'hls' &&
-    video.api?.latestLevelDetails?.type !== 'EVENT' &&
-    video.buffered.length > 0
-  ) {
-    seekToPosition(video, video.buffered.start(0));
-    return;
-  }
-  const playableRanges = getMergedLivePlaybackRanges(video);
-  const targetTimeSeconds = getLivePositionForPlayableFraction(playableRanges, playbackFraction);
-  if (targetTimeSeconds !== undefined) seekToPosition(video, targetTimeSeconds);
-}
-
-export function seekBySeconds(video: HTMLVideoElement, offsetSeconds: number): void {
-  seekToPosition(video, video.currentTime + offsetSeconds);
-}
-
-function seekToEnd(video: HTMLVideoElement): void {
-  if (!isLive()) {
-    seekToPosition(video, video.duration);
-  } else if (video.buffered.length > 0) {
-    seekToPosition(video, video.buffered.end(video.buffered.length - 1));
-  }
-}
-
-function toggleFullscreen(controller: HTMLElement): void {
-  if (document.fullscreenElement) void document.exitFullscreen?.();
-  else void controller.requestFullscreen?.();
-}
-
-function dispatchMediaRequest(controller: HTMLElement, type: string, detail?: number): void {
-  controller.dispatchEvent(new CustomEvent(type, { composed: true, bubbles: true, detail }));
-}
-
-const PLAYBACK_RATE_KEY_BY_ACTION: Partial<Record<ShortcutAction, string>> = {
-  speedDownSmall: '<',
-  speedUpSmall: '>',
-  speedDown: '-',
-  speedUp: '+',
-};
-
-function runPlayerAction(
-  action: ShortcutAction,
-  video: HTMLVideoElement,
+export function setupKeyboard(
   controller: HTMLElement,
-): void {
-  switch (action) {
-    case 'togglePlay':
-      dispatchMediaRequest(controller, video.paused ? 'mediaplayrequest' : 'mediapauserequest');
-      break;
-    case 'seekStart':
-      seekToPlaybackFraction(video, 0);
-      break;
-    case 'seekEnd':
-      seekToEnd(video);
-      break;
-    case 'seekBack10':
-      seekBySeconds(video, -10);
-      break;
-    case 'seekForward10':
-      seekBySeconds(video, 10);
-      break;
-    case 'seekBack5':
-      seekBySeconds(video, -5);
-      break;
-    case 'seekForward5':
-      seekBySeconds(video, 5);
-      break;
-    case 'speedDownSmall':
-    case 'speedUpSmall':
-    case 'speedDown':
-    case 'speedUp': {
-      const selectedPlaybackRate = state.isPlaybackSpeedLocked
-        ? video.playbackRate
-        : (state.playbackRateBeforeLongPress ?? video.playbackRate);
-      const speedKey = PLAYBACK_RATE_KEY_BY_ACTION[action]!;
-      dispatchMediaRequest(
-        controller,
-        'mediaplaybackraterequest',
-        nextPlaybackRate(selectedPlaybackRate, speedKey),
-      );
-      break;
-    }
-    case 'volumeUp':
-      video.volume = Math.min(video.volume + 0.1, 1);
-      break;
-    case 'volumeDown':
-      video.volume = Math.max(video.volume - 0.1, 0);
-      break;
-    case 'toggleMute':
-      dispatchMediaRequest(
-        controller,
-        video.muted || video.volume === 0 ? 'mediaunmuterequest' : 'mediamuterequest',
-      );
-      break;
-    case 'prevFrame':
-    case 'nextFrame':
-      video.pause();
-      seekBySeconds(video, (action === 'prevFrame' ? -1 : 1) / ASSUMED_FRAME_RATE);
-      break;
-    case 'toggleFullscreen':
-      toggleFullscreen(controller);
-      break;
-    case 'toggleCaptions':
-      dispatchMediaRequest(controller, 'mediatogglesubtitlesrequest');
-      break;
-    case 'enterPip':
-      void video.requestPictureInPicture?.();
-      break;
-    case 'exitPip':
-      if (document.pictureInPictureElement) void document.exitPictureInPicture?.();
-      break;
-    case 'toggleShortcuts':
-      // Handled at document level so it also works while the panel has focus.
-      break;
-  }
-}
-
-function shouldIgnore(event: KeyboardEvent): boolean {
-  return (
-    event.defaultPrevented ||
-    event.ctrlKey ||
-    event.altKey ||
-    event.metaKey ||
-    isDrmPopupOpen() ||
-    isTypingInInput(event.target)
-  );
-}
-
-function handlePlayerKey(event: KeyboardEvent, controller: HTMLElement): void {
-  const video = state.video;
-  if (!video || shouldIgnore(event) || isKeyUsedByTarget(event.target, event.key)) return;
-
-  if (/^[0-9]$/.test(event.key)) {
-    event.preventDefault();
-    seekToPlaybackFraction(video, Number(event.key) / 10);
-    return;
-  }
-
-  const action = keyMap.get(event.key);
-  if (!action || action === 'toggleShortcuts') return;
-  event.preventDefault();
-  if (event.repeat && NO_REPEAT_ACTIONS.has(action)) return;
-  runPlayerAction(action, video, controller);
-}
-
-export function setupKeyboard(controller: HTMLElement): void {
+  video: StreamVideoElement,
+  speed: PlaybackSpeed,
+) {
   const modal = document.querySelector<HTMLDialogElement>('#keyboard-shortcuts')!;
   const list = document.getElementById('shortcuts-list')!;
 
-  const applyBindings = (bindings: ShortcutBindings) => {
-    keyMap = buildKeyMap(bindings);
-    list.replaceChildren(renderShortcuts(bindings));
-  };
-  applyBindings(defaultBindings());
-  void watchShortcutBindings(applyBindings);
+  function request(type: string, detail?: number) {
+    controller.dispatchEvent(new CustomEvent(type, { composed: true, bubbles: true, detail }));
+  }
 
-  // Our handler owns every key, so media-chrome's built-in hotkeys must not fire as well.
-  controller.setAttribute('nohotkeys', '');
-  (controller as HTMLElement & { disableHotkeys?: () => void }).disableHotkeys?.();
+  function changeSpeed(key: string) {
+    const rate = speed.locked ? video.playbackRate : speed.selected;
+    request('mediaplaybackraterequest', nextPlaybackRate(rate, key));
+  }
 
-  document.addEventListener('keydown', (event) => {
-    if (isDrmPopupOpen() || isTypingInInput(event.target)) return;
-    if (
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.repeat &&
-      keyMap.get(event.key) === 'toggleShortcuts'
-    ) {
-      event.preventDefault();
+  const actions: Record<ShortcutAction, () => void> = {
+    prevFrame: () => {
+      video.pause();
+      seekBySeconds(video, -1 / 48);
+    },
+    nextFrame: () => {
+      video.pause();
+      seekBySeconds(video, 1 / 48);
+    },
+    togglePlay: () => request(video.paused ? 'mediaplayrequest' : 'mediapauserequest'),
+    toggleMute: () =>
+      request(video.muted || video.volume === 0 ? 'mediaunmuterequest' : 'mediamuterequest'),
+    toggleCaptions: () => request('mediatogglesubtitlesrequest'),
+    toggleFullscreen() {
+      if (document.fullscreenElement) void document.exitFullscreen?.();
+      else void controller.requestFullscreen?.();
+    },
+    toggleShortcuts() {
       if (modal.open) modal.close();
-      else if (!document.querySelector('.overlay')) modal.showModal();
-    } else if (
-      !modal.open &&
-      (event.target === document.body || event.target === document.documentElement) &&
-      !document.querySelector('.overlay')
-    ) {
-      // Closing the rendition menu can leave focus on the page outside the controller.
-      handlePlayerKey(event, controller);
-    }
+      else modal.showModal();
+    },
+    seekStart: () => seekToPlaybackFraction(video, 0),
+    seekEnd: () => seekToEnd(video),
+    seekBack10: () => seekBySeconds(video, -10),
+    seekForward10: () => seekBySeconds(video, 10),
+    seekBack5: () => seekBySeconds(video, -5),
+    seekForward5: () => seekBySeconds(video, 5),
+    speedDownSmall: () => changeSpeed('<'),
+    speedUpSmall: () => changeSpeed('>'),
+    speedDown: () => changeSpeed('-'),
+    speedUp: () => changeSpeed('+'),
+    volumeUp() {
+      video.volume = Math.min(video.volume + 0.1, 1);
+    },
+    volumeDown() {
+      video.volume = Math.max(video.volume - 0.1, 0);
+    },
+    enterPip: () => video.requestPictureInPicture?.(),
+    exitPip() {
+      if (document.pictureInPictureElement) void document.exitPictureInPicture?.();
+    },
+  };
+
+  const pressSpace = setupSpaceBoost(controller, video, speed, actions.togglePlay);
+  function applyBindings(bindings: ShortcutBindings) {
+    list.replaceChildren(renderShortcuts(bindings));
+    return buildKeyMap(bindings);
+  }
+  let keyMap = applyBindings(defaultBindings());
+  void watchShortcutBindings((bindings) => {
+    keyMap = applyBindings(bindings);
   });
 
-  document.getElementById('close-shortcuts')!.addEventListener('click', () => modal.close());
+  controller.setAttribute('nohotkeys', '');
+  (controller as HTMLElement & { disableHotkeys?: () => void }).disableHotkeys?.();
+  document.getElementById('close-shortcuts')!.onclick = () => modal.close();
 
-  controller.addEventListener('keydown', (event) => handlePlayerKey(event, controller));
+  document.addEventListener('keydown', (event) => {
+    const { target, key } = event;
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!(target instanceof HTMLElement) || target.isContentEditable) return;
+    if (target.matches('input,textarea,select')) return;
+    if (isDrmPopupOpen() || document.querySelector('.overlay, #playback-tools[open]')) return;
+
+    const action = keyMap.get(key);
+    // Help can close itself. Other shortcuts only apply on the player or page background.
+    if (action !== 'toggleShortcuts') {
+      if (modal.open || controlUsesKey(target, key)) return;
+      const background = target === document.body || target === document.documentElement;
+      if (!background && !controller.contains(target)) return;
+    }
+    if (/^[0-9]$/.test(key)) {
+      event.preventDefault();
+      seekToPlaybackFraction(video, Number(key) / 10);
+      return;
+    }
+    if (!action) return;
+    event.preventDefault();
+    if (event.repeat && NO_REPEAT_ACTIONS.has(action)) return;
+    if (key === ' ' && action === 'togglePlay') pressSpace();
+    else actions[action]();
+  });
 }

@@ -29,6 +29,7 @@ import {
   setupPlaybackErrorHandlers,
   trackPlaybackResumePosition,
 } from './media';
+import { PlaybackSpeed } from './playback-speed';
 import { applyPreferredQuality } from './quality';
 import { setupReviewPrompt } from './review';
 import { showSiteHeadersDialog } from './site-headers';
@@ -74,13 +75,13 @@ function applySubtitleStyles(subtitleSettings: SubtitleSettings): void {
   (video.shadowRoot ?? document.head).appendChild(style);
 }
 
-function applySettings(settings: PlayerSettings): void {
+function applySettings(settings: PlayerSettings, speed: PlaybackSpeed): void {
   const video = state.video;
   if (!video) return;
 
   video.volume = settings.volume;
   video.muted = settings.muted;
-  video.playbackRate = settings.playbackRate;
+  speed.applyPreference(settings.playbackRate);
 
   if (settings.subtitlesEnabled) {
     applySubtitleStyles(settings.subtitleSettings);
@@ -165,7 +166,7 @@ function setupLiveTimeDisplay(video: HTMLVideoElement): void {
   });
 }
 
-function setupPlaybackPersistence(video: HTMLVideoElement): void {
+function setupPlaybackPersistence(video: HTMLVideoElement, speed: PlaybackSpeed): void {
   const lastSavedPreferences: Partial<Pick<PlayerSettings, 'volume' | 'muted' | 'playbackRate'>> =
     {};
   let savePreferencesTimer: ReturnType<typeof setTimeout> | undefined;
@@ -174,7 +175,7 @@ function setupPlaybackPersistence(video: HTMLVideoElement): void {
     savePreferencesTimer = setTimeout(() => {
       lastSavedPreferences.volume = video.volume;
       lastSavedPreferences.muted = video.muted;
-      lastSavedPreferences.playbackRate = state.playbackRateBeforeLongPress ?? video.playbackRate;
+      lastSavedPreferences.playbackRate = speed.selected;
       void saveSettings({ ...lastSavedPreferences }).catch(console.error);
     }, MEDIA_PREFS_SAVE_DEBOUNCE_MS);
   };
@@ -192,13 +193,7 @@ function setupPlaybackPersistence(video: HTMLVideoElement): void {
       updatedSettings[key] !== lastSavedPreferences[key];
     if (hasExternalChange('volume')) video.volume = updatedSettings.volume;
     if (hasExternalChange('muted')) video.muted = updatedSettings.muted;
-    if (hasExternalChange('playbackRate')) {
-      if (state.playbackRateBeforeLongPress !== undefined) {
-        state.playbackRateBeforeLongPress = updatedSettings.playbackRate;
-      } else {
-        video.playbackRate = updatedSettings.playbackRate;
-      }
-    }
+    if (hasExternalChange('playbackRate')) speed.applyPreference(updatedSettings.playbackRate);
     if (updatedSettings.subtitlesEnabled) applySubtitleStyles(updatedSettings.subtitleSettings);
     else subtitleTracks(video).forEach((t) => (t.mode = 'disabled'));
   });
@@ -299,11 +294,12 @@ async function init(): Promise<void> {
   const video = playStream(controller, url, type);
   if (!video) return;
   state.video = video;
+  const speed = new PlaybackSpeed(video);
   if (isManifestType(type)) applyPreferredQuality(video, settings.preferredQuality);
 
   video.addEventListener('loadedmetadata', () => {
     state.mediaStreamType = controller.getAttribute('mediastreamtype');
-    applySettings(settings);
+    applySettings(settings, speed);
     if (isLive()) applyLiveBuffer(video, settings.liveBufferWhilePausedMinutes);
   });
 
@@ -336,10 +332,10 @@ async function init(): Promise<void> {
   setupLiveTimeDisplay(video);
   setupPlayerStats(controller, video, type);
   trackPlaybackResumePosition(video);
-  setupPlaybackPersistence(video);
+  setupPlaybackPersistence(video, speed);
   void setupReviewPrompt(video);
-  setupKeyboard(controller);
-  setupPlayerGestures(controller);
+  setupKeyboard(controller, video, speed);
+  setupPlayerGestures(controller, speed);
   video.focus();
 }
 

@@ -1,4 +1,5 @@
-import { seekBySeconds } from './keyboard';
+import { SPEED_HOLD_MS, type PlaybackSpeed } from './playback-speed';
+import { seekBySeconds } from './seeking';
 import { state } from './state';
 
 export type TapZone = 'left' | 'center' | 'right';
@@ -6,8 +7,6 @@ export type TapZone = 'left' | 'center' | 'right';
 export const SEEK_STEP_SECONDS = 10;
 const DOUBLE_TAP_MS = 280;
 const SEEK_CHAIN_MS = 800;
-const LONG_PRESS_MS = 450;
-const LONG_PRESS_PLAYBACK_RATE = 2;
 const SPEED_FEEDBACK_DURATION_MS = 2000;
 const SPEED_LOCK_DISTANCE_PX = 48;
 const MOVE_TOLERANCE_PX = 12;
@@ -59,7 +58,7 @@ function setupOrientationLock(controller: HTMLElement): void {
   });
 }
 
-export function setupPlayerGestures(controller: HTMLElement): void {
+export function setupPlayerGestures(controller: HTMLElement, speed: PlaybackSpeed): void {
   const gestureLayer = controller.querySelector<HTMLElement>('.gesture-layer');
   if (!gestureLayer) return;
   const seekIndicators = {
@@ -121,18 +120,17 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     if (speedGesture === nextGesture) return;
     speedGesture = nextGesture;
     const action = readyToRelease ? 'Release' : 'Pull down';
-    const operation = state.isPlaybackSpeedLocked ? 'unlock' : 'lock';
+    const operation = speed.locked ? 'unlock' : 'lock';
     showSpeedFeedback(`${action} to ${operation} 2x speed`, readyToRelease);
   }
 
   function confirmSpeedChange() {
-    const previousRate = state.playbackRateBeforeLongPress;
-    if (previousRate === undefined) return;
-    if (state.isPlaybackSpeedLocked) {
+    const previousRate = speed.selected;
+    if (speed.locked) {
       restoreSelectedPlaybackRate();
       showSpeedFeedback(`Back to ${previousRate}×`);
     } else {
-      state.isPlaybackSpeedLocked = true;
+      speed.lockPointer();
       showSpeedFeedback('2x speed locked');
     }
     hideSpeedFeedbackTimer = setTimeout(() => {
@@ -142,12 +140,9 @@ export function setupPlayerGestures(controller: HTMLElement): void {
 
   const restoreSelectedPlaybackRate = () => {
     clearTimeout(longPressTimer);
-    if (state.playbackRateBeforeLongPress === undefined) return false;
+    if (!speed.end()) return false;
     playbackRateBadge.hidden = true;
-    state.isPlaybackSpeedLocked = false;
     speedGesture = null;
-    if (state.video) state.video.playbackRate = state.playbackRateBeforeLongPress;
-    state.playbackRateBeforeLongPress = undefined;
     return true;
   };
 
@@ -196,11 +191,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
   function startSpeedGesture() {
     const video = state.video;
     if (!video || !pointerStart || suppressTap) return;
-    if (!state.isPlaybackSpeedLocked) {
-      if (video.paused) return;
-      state.playbackRateBeforeLongPress = video.playbackRate;
-    }
-    video.playbackRate = LONG_PRESS_PLAYBACK_RATE;
+    if (!speed.locked && (video.paused || !speed.begin('pointer'))) return;
     suppressTap = true;
     updateSpeedPrompt(false);
   }
@@ -216,7 +207,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     };
     suppressTap = false;
     if (event.isTrusted) gestureLayer.setPointerCapture(event.pointerId);
-    longPressTimer = setTimeout(startSpeedGesture, LONG_PRESS_MS);
+    longPressTimer = setTimeout(startSpeedGesture, SPEED_HOLD_MS);
   });
 
   gestureLayer.addEventListener('pointermove', (event) => {
@@ -231,7 +222,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
 
     // A locked speed can also be unlocked with a direct downward drag.
     const pullingDown = verticalOffset > MOVE_TOLERANCE_PX && verticalOffset > horizontalDistance;
-    if (!speedGesture && !(state.isPlaybackSpeedLocked && pullingDown)) return;
+    if (!speedGesture && !(speed.locked && pullingDown)) return;
     updateSpeedPrompt(pullingDown && verticalOffset >= SPEED_LOCK_DISTANCE_PX);
   });
 
@@ -245,7 +236,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
     pointerStart = null;
     if (speedGesture === 'release') confirmSpeedChange();
     else if (speedGesture === 'pull') {
-      if (!state.isPlaybackSpeedLocked) restoreSelectedPlaybackRate();
+      speed.end('pointer');
       playbackRateBadge.hidden = true;
     }
     speedGesture = null;
@@ -257,7 +248,7 @@ export function setupPlayerGestures(controller: HTMLElement): void {
   const cancelPointerGesture = () => {
     if (!pointerStart) return;
     clearTimeout(longPressTimer);
-    if (!state.isPlaybackSpeedLocked) restoreSelectedPlaybackRate();
+    speed.end('pointer');
     speedGesture = null;
     playbackRateBadge.hidden = true;
     pointerStart = null;
