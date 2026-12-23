@@ -94,6 +94,7 @@ export function setupPlaybackTools(
   const feedback = byId('tool-feedback');
   const status = byId('tools-status');
   const time = byId<HTMLInputElement>('jump-time');
+  const button = byId<HTMLElement & { handleClick(): void }>('tools-button');
   let hideFeedback: number;
 
   function notify(message: string) {
@@ -108,19 +109,48 @@ export function setupPlaybackTools(
   }
 
   function open() {
-    status.textContent = '';
     byId('live-jump').hidden = !isLive();
-    dialog.showModal();
+    if (dialog.open) return;
+    status.textContent = '';
+
+    const menu = controller.querySelector<HTMLElement>('[role="menu"]:not([hidden])');
+    if (menu) menu.hidden = true;
+    dialog.show();
+    button.setAttribute('aria-expanded', 'true');
   }
 
-  byId<HTMLElement & { handleClick(): void }>('tools-button').handleClick = open;
+  function toggle() {
+    if (dialog.open) dialog.close();
+    else open();
+  }
+
+  button.handleClick = toggle;
   byId('tools-close').onclick = () => dialog.close();
-  dialog.onclick = (event) => {
-    if (event.target !== dialog) return;
-    const { left, right, top, bottom } = dialog.getBoundingClientRect();
-    const { clientX: x, clientY: y } = event;
-    if (x < left || x > right || y < top || y > bottom) dialog.close();
-  };
+  dialog.onclose = () => button.setAttribute('aria-expanded', String(dialog.open));
+
+  controller.addEventListener('toggle', ({ target }) => {
+    if (dialog.open && target instanceof HTMLElement && target.role === 'menu' && !target.hidden) {
+      dialog.close();
+    }
+  });
+
+  for (const section of dialog.querySelectorAll('details')) {
+    section.ontoggle = () => {
+      if (
+        section.open &&
+        section.getBoundingClientRect().bottom > dialog.getBoundingClientRect().bottom
+      ) {
+        section.scrollIntoView({ block: 'start' });
+      }
+    };
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialog.open && !document.querySelector(':modal')) {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
 
   byId('jump-form').onsubmit = (event) => {
     event.preventDefault();
@@ -151,7 +181,7 @@ export function setupPlaybackTools(
   return {
     ...repeat,
     ...frames,
-    playbackTools: open,
+    playbackTools: toggle,
     jumpToTime() {
       open();
       time.focus();

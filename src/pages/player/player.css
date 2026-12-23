@@ -309,8 +309,7 @@ media-playback-rate-menu {
   box-sizing: border-box;
 }
 
-.keyboard-shortcuts::backdrop,
-#playback-tools::backdrop {
+.keyboard-shortcuts::backdrop {
   background: #0003;
 }
 
