@@ -25,10 +25,20 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 - Picture-in-Picture, frame-by-frame navigation, playback speed from 0.1× to 10×
 - Choose a playback speed from the player menu on desktop or mobile
 - Select the bar chart button to open **Stats for nerds**. Compare the selected quality with the video actually playing, check dropped frames, and track estimated bandwidth and buffered time. Each chart shows up to 30 readings, with the newest on the right. **Copy stats** copies the current readings without the stream URL.
-- Hold for 2× speed with a finger or the left mouse button. Pull down and release to lock 2×. Repeat to restore your previous speed.
+- Hold Space during playback for temporary 2× speed. Tap Space to play or pause. You can also hold with a finger or the left mouse button. Pull down and release to lock 2×. Repeat to restore your previous speed.
 - Subtitle styling: size, color, background, font and edge style
 - Watch history with resume, pinning and renaming (on by default in regular windows, off in private windows)
 - Widevine license configuration for DASH DRM on Chromium browsers
+
+## Playback tools
+
+Select the wrench button or press `t`. Most tools apply to the current tab.
+
+- **Step through frames.** Use `,` and `.` to step backward and forward. Set 1–120 frames per press and an optional FPS override (1–240, including fractional rates). Both settings are remembered. Auto uses recent frame timestamps and estimates unseen frames, so variable-rate seeking can be approximate.
+- **Jump and repeat.** Press `g` to enter `mm:ss` or `hh:mm:ss`. Live times start at the earliest playable point. Set A with `[`, set B with `]`, and clear the loop with `\`. If A expires on a live stream the loop clears. Whole-video repeat and A–B repeat are mutually exclusive.
+- **Adjust the picture.** Choose fit, fill, stretch, a crop ratio or original size. Rotate, zoom and pan without moving the controls. **Save frame** downloads the original frame as a PNG when the browser permits capture.
+- **Set a sleep timer** to pause playback after 1–1440 minutes, even when repeating.
+- **Skip silence** speeds up quiet gaps at 4× after half a second and restores your speed when sound returns. Replaying a known gap skips ahead to just before speech resumes. This optional feature needs an unmuted, accessible audio track on a supported on-demand video.
 
 ## Keyboard shortcuts
 
