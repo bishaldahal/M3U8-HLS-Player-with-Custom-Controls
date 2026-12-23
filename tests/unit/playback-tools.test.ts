@@ -92,7 +92,7 @@ describe('Space', () => {
     const win = new EventTarget();
     vi.stubGlobal('window', win);
     vi.stubGlobal('document', new EventTarget());
-    const controller = Object.assign(new EventTarget(), { querySelector: () => ({}) });
+    const controller = Object.assign(new EventTarget(), { querySelector: () => ({ dataset: {} }) });
     const video = Object.assign(new EventTarget(), { paused: false, playbackRate: 1.5 });
     state.video = video as HTMLVideoElement;
     const toggle = vi.fn();

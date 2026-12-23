@@ -18,7 +18,30 @@
       <div class="gesture-layer" slot="gestures-chrome" noautohide>
         <span class="seek-feedback" data-side="left" aria-hidden="true"></span>
         <span class="seek-feedback" data-side="right" aria-hidden="true"></span>
-        <span class="rate-feedback" role="status" hidden></span>
+        <span class="rate-feedback" role="status" hidden>
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <g class="rate-chevrons" fill="currentColor" stroke="none">
+              <path d="m2 1 10 4 10-4v4l-10 4-10-4z" />
+              <path d="m2 8 10 4 10-4v4l-10 4-10-4z" />
+              <path d="m2 15 10 4 10-4v4l-10 4-10-4z" />
+            </g>
+            <g class="rate-lock">
+              <path class="shackle" d="M7 11V8a5 5 0 0 1 10 0v3" />
+              <rect x="4" y="11" width="16" height="10" rx="3" />
+              <path d="M12 15v2" />
+            </g>
+          </svg>
+          <span class="rate-message"></span>
+        </span>
       </div>
       <media-play-button class="center-play" slot="centered-chrome"></media-play-button>
       <media-loading-indicator slot="centered-chrome" noautohide></media-loading-indicator>

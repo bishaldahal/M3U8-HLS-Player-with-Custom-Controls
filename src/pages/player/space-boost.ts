@@ -7,6 +7,7 @@ export function setupSpaceBoost(
   toggle: () => void,
 ) {
   const badge = controller.querySelector<HTMLElement>('.rate-feedback')!;
+  const message = controller.querySelector<HTMLElement>('.rate-message')!;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let boosting = false;
 
@@ -40,7 +41,8 @@ export function setupSpaceBoost(
     timer = setTimeout(() => {
       if (video.paused || !speed.begin('space')) return;
       boosting = true;
-      badge.textContent = video.playbackRate + '× speed';
+      badge.dataset.stage = 'space';
+      message.textContent = video.playbackRate + 'x speed';
       badge.hidden = false;
     }, SPEED_HOLD_MS);
   };
