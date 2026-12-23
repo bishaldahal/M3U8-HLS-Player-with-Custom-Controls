@@ -32,6 +32,7 @@ import {
 import { setupReviewPrompt } from './review';
 import { showSiteHeadersDialog } from './site-headers';
 import { isLive, state } from './state';
+import { setupPlayerStats } from './stats';
 import type { StreamVideoElement } from './types';
 
 const HISTORY_SAVE_DEBOUNCE_MS = 1000;
@@ -331,6 +332,7 @@ async function init(): Promise<void> {
   video.addEventListener('loadedmetadata', restoreWatchHistory, { once: true });
 
   setupLiveTimeDisplay(video);
+  setupPlayerStats(controller, video, type);
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video);
   void setupReviewPrompt(video);

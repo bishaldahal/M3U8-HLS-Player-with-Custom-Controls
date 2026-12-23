@@ -23,6 +23,7 @@ A browser extension that plays **M3U8/HLS** and **MPD/DASH** streams directly in
 - Double-tap left or right to seek 10 seconds backward or forward, or double-tap the center to toggle fullscreen
 - Picture-in-Picture, frame-by-frame navigation, playback speed from 0.1× to 10×
 - Choose a playback speed from the player menu on desktop or mobile
+- Select the bar chart button to open **Stats for nerds**. Compare the selected quality with the video actually playing, check dropped frames, and track estimated bandwidth and buffered time. Each chart shows up to 30 readings, with the newest on the right. **Copy stats** copies the current readings without the stream URL.
 - Hold for 2× speed with a finger or the left mouse button. Pull down and release to lock 2×. Repeat to restore your previous speed.
 - Subtitle styling: size, color, background, font and edge style
 - Watch history with resume, pinning and renaming (on by default in regular windows, off in private windows)

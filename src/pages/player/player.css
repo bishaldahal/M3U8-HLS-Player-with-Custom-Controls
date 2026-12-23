@@ -237,6 +237,63 @@ media-playback-rate-menu {
   }
 }
 
+/* Playback statistics */
+#stats-button[aria-expanded='true'] {
+  --media-icon-color: #fa50b5;
+}
+
+#player-stats:not([hidden]) {
+  --media-control-background: transparent;
+  --media-font-size: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  margin: max(8px, env(safe-area-inset-top)) 8px 0 max(8px, env(safe-area-inset-left));
+  padding: 0 0 10px 12px;
+  width: min(310px, 100% - 28px);
+  max-height: calc(100% - 90px - var(--seek-row-height, 0px));
+  color: white;
+  background: rgb(0 0 0 / 82%);
+  font:
+    12px/1.55 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#player-stats dl {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 10px;
+  margin: 0 10px 0 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+#player-stats dt {
+  color: #ccc;
+  text-align: right;
+}
+
+#player-stats dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#player-stats canvas {
+  vertical-align: middle;
+  margin-right: 8px;
+  background: rgb(255 255 255 / 16%);
+}
+
+/* Leave room for the center button when the panel extends past its left edge. */
+@media (pointer: coarse) and (max-width: 739px) {
+  #player-stats:not([hidden]) {
+    max-height: calc(50% - 58px);
+  }
+}
+
 /* Keyboard shortcuts modal */
 .keyboard-shortcuts {
   margin: 0;
