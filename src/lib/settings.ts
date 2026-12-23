@@ -11,11 +11,22 @@ export interface SubtitleSettings {
   edgeStyle: string;
 }
 
+export const QUALITY_OPTIONS = [
+  'auto',
+  'highest',
+  'lowest',
+  '1440p',
+  '1080p',
+  '720p',
+  '480p',
+  '360p',
+] as const;
+
 export interface PlayerSettings {
   volume: number;
   muted: boolean;
   playbackRate: number;
-  preferredQuality: 'auto' | 'highest' | 'lowest';
+  preferredQuality: (typeof QUALITY_OPTIONS)[number];
   saveHistory: boolean;
   saveHistoryInIncognito: boolean;
   /** Minutes of live stream to keep buffering and retain while paused; 0 uses engine defaults. */
@@ -88,6 +99,12 @@ export function validateSettings(settings: DeepPartial<PlayerSettings>): string[
     !inRange(settings.playbackRate, MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE)
   ) {
     errors.push(`playbackRate must be between ${MIN_PLAYBACK_RATE} and ${MAX_PLAYBACK_RATE}`);
+  }
+  if (
+    settings.preferredQuality !== undefined &&
+    !QUALITY_OPTIONS.includes(settings.preferredQuality)
+  ) {
+    errors.push('Invalid preferred video quality');
   }
   const liveMinutes = settings.liveBufferWhilePausedMinutes;
   if (

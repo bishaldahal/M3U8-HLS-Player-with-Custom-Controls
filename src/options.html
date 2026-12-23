@@ -195,6 +195,26 @@
             </div>
 
             <div class="setting-group">
+              <label for="preferred-quality" class="setting-label">Preferred video quality</label>
+              <div class="setting-control">
+                <select id="preferred-quality" class="select-input" aria-describedby="quality-hint">
+                  <option value="auto">Auto</option>
+                  <option value="highest">Highest</option>
+                  <option value="lowest">Lowest</option>
+                  <option value="1440p">1440p</option>
+                  <option value="1080p">1080p</option>
+                  <option value="720p">720p</option>
+                  <option value="480p">480p</option>
+                  <option value="360p">360p</option>
+                </select>
+              </div>
+              <span class="setting-hint" id="quality-hint"
+                >Applies to new HLS and DASH streams. If your resolution is unavailable, the player
+                uses Auto for that stream.</span
+              >
+            </div>
+
+            <div class="setting-group">
               <label for="live-buffer-minutes" class="setting-label">Live buffer</label>
               <div class="setting-control">
                 <input

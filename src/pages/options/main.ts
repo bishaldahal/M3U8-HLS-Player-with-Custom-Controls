@@ -51,6 +51,7 @@ const dom = {
   speedIncrease: byId<HTMLButtonElement>('speed-increase'),
   speedReset: byId<HTMLButtonElement>('speed-reset'),
   speedPresets: document.querySelectorAll<HTMLButtonElement>('.speed-preset'),
+  preferredQuality: byId<HTMLSelectElement>('preferred-quality'),
   saveHistoryToggle: byId<HTMLInputElement>('save-history'),
   privateHistoryToggle: byId<HTMLInputElement>('save-private-history'),
   liveBufferMinutes: byId<HTMLInputElement>('live-buffer-minutes'),
@@ -135,6 +136,7 @@ function autoSave(): void {
       await saveSettings({
         volume: Number.parseFloat(dom.volumeInput.value),
         playbackRate: currentSpeed,
+        preferredQuality: dom.preferredQuality.value as PlayerSettings['preferredQuality'],
         saveHistory: dom.saveHistoryToggle.checked,
         saveHistoryInIncognito: dom.privateHistoryToggle.checked,
         liveBufferWhilePausedMinutes: readLiveBufferMinutes(),
@@ -166,7 +168,7 @@ function setSpeed(speed: number): void {
 
 type PlaybackSettings = Pick<
   PlayerSettings,
-  'volume' | 'playbackRate' | 'liveBufferWhilePausedMinutes'
+  'volume' | 'playbackRate' | 'preferredQuality' | 'liveBufferWhilePausedMinutes'
 >;
 
 function updateVolumeLabel(): void {
@@ -177,6 +179,8 @@ function populatePlayback(settings: PlaybackSettings): void {
   dom.volumeInput.value = String(settings.volume);
   updateVolumeLabel();
   setSpeed(settings.playbackRate || DEFAULT_SETTINGS.playbackRate);
+  dom.preferredQuality.value = settings.preferredQuality;
+  if (!dom.preferredQuality.value) dom.preferredQuality.value = DEFAULT_SETTINGS.preferredQuality;
   dom.liveBufferMinutes.value = String(settings.liveBufferWhilePausedMinutes);
 }
 
@@ -568,14 +572,17 @@ function bindPlaybackControls(): void {
     btn.addEventListener('click', () => changeSpeed(Number(btn.dataset.speed))),
   );
 
+  dom.preferredQuality.addEventListener('change', autoSave);
   dom.liveBufferMinutes.addEventListener('change', () => {
     dom.liveBufferMinutes.value = String(readLiveBufferMinutes());
     autoSave();
   });
   dom.resetSettingsBtn.addEventListener('click', async () => {
-    if (!confirm('Restore the default volume, playback speed and live buffer?')) return;
-    const { volume, playbackRate, liveBufferWhilePausedMinutes } = DEFAULT_SETTINGS;
-    const defaults = { volume, playbackRate, liveBufferWhilePausedMinutes };
+    if (!confirm('Restore the default volume, playback speed, preferred quality and live buffer?'))
+      return;
+    const { volume, playbackRate, preferredQuality, liveBufferWhilePausedMinutes } =
+      DEFAULT_SETTINGS;
+    const defaults = { volume, playbackRate, preferredQuality, liveBufferWhilePausedMinutes };
     const ok = await runAction(() => saveSettings(defaults), 'Failed to reset playback settings');
     if (!ok) return;
     populatePlayback(defaults);
