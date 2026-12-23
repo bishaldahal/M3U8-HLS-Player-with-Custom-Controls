@@ -23,7 +23,7 @@ const SOURCE_FILES = [
   'vite.config.ts',
   '.nvmrc',
   'README.md',
-  'docs/**',
+  'docs/**/*.md',
 ];
 
 function zip(output: string, add: (archive: ZipArchive) => void): Promise<void> {
