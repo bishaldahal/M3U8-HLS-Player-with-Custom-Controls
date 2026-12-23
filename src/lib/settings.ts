@@ -26,6 +26,9 @@ export interface PlayerSettings {
   volume: number;
   muted: boolean;
   playbackRate: number;
+  frameStep: number;
+  /** Zero uses observed timestamps. */
+  frameRateOverride: number;
   preferredQuality: (typeof QUALITY_OPTIONS)[number];
   saveHistory: boolean;
   saveHistoryInIncognito: boolean;
@@ -64,6 +67,8 @@ export const DEFAULT_SETTINGS: Readonly<PlayerSettings> = Object.freeze({
   volume: 1.0,
   muted: false,
   playbackRate: 1.0,
+  frameStep: 1,
+  frameRateOverride: 0,
   preferredQuality: 'auto',
   saveHistory: true,
   saveHistoryInIncognito: false,
@@ -105,6 +110,19 @@ export function validateSettings(settings: DeepPartial<PlayerSettings>): string[
     !QUALITY_OPTIONS.includes(settings.preferredQuality)
   ) {
     errors.push('Invalid preferred video quality');
+  }
+  if (
+    settings.frameStep !== undefined &&
+    (!Number.isInteger(settings.frameStep) || !inRange(settings.frameStep, 1, 120))
+  ) {
+    errors.push('Frame step must be a whole number from 1 to 120');
+  }
+  if (
+    settings.frameRateOverride !== undefined &&
+    settings.frameRateOverride !== 0 &&
+    !inRange(settings.frameRateOverride, 1, 240)
+  ) {
+    errors.push('Frame rate must be automatic or between 1 and 240 FPS');
   }
   const liveMinutes = settings.liveBufferWhilePausedMinutes;
   if (

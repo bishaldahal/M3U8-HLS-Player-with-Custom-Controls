@@ -1,7 +1,75 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { validateSettings } from '../../src/lib/settings';
+import { FrameHistory } from '../../src/pages/player/frames';
+import { setupRepeat } from '../../src/pages/player/repeat';
+import { jumpPosition, parseTimestamp } from '../../src/pages/player/seeking';
 import { setupSpaceBoost } from '../../src/pages/player/space-boost';
 import { PlaybackSpeed } from '../../src/pages/player/playback-speed';
 import { state } from '../../src/pages/player/state';
+
+describe('frame stepping', () => {
+  it.each([24, 25, 29.97, 30, 48, 50, 59.94, 60])(
+    'follows %s FPS instead of assuming 48',
+    (fps) => {
+      const history = new FrameHistory();
+      for (let i = 0; i <= 10; i++) history.observe(i / fps, i + 1);
+      const next = history.target(10 / fps, 1, 0);
+      expect(next).toBeCloseTo(11 / fps, 3);
+      expect(history.target(10 / fps, -3, 0)).toBeCloseTo(7 / fps, 3);
+      if (fps !== 48) expect(Math.abs(next - 11 / fps)).toBeLessThan(Math.abs(1 / 48 - 1 / fps));
+    },
+  );
+  it('retraces uneven timestamps and allows an explicit step and rate', () => {
+    const history = new FrameHistory();
+    [0, 0.02, 0.08, 0.11, 0.15].forEach((time, i) => history.observe(time, i + 1));
+    expect(history.target(0.151, -2, 0)).toBeCloseTo(0.08, 3);
+    expect(history.target(0.021, 1, 0)).toBeCloseTo(0.08, 3);
+    expect(history.target(1, 5, 25)).toBeCloseTo(1.2);
+    expect(history.target(1, -5, 25)).toBeCloseTo(0.8);
+  });
+  it('keeps backward steps aligned when the clock leads the last callback', () => {
+    const history = new FrameHistory();
+    history.observe(1, 1);
+    history.observe(1.05, 2);
+    const previous = history.target(1.12, -1, 0);
+    expect(previous).toBeCloseTo(1.05, 3);
+    expect(history.target(previous, -1, 0)).toBeCloseTo(1, 3);
+    history.observe(1.45, 3, true);
+    expect(history.target(1.45, 1, 0)).toBeCloseTo(1.5, 3);
+  });
+  it('uses manifest FPS before observations', () => {
+    expect(new FrameHistory().target(0, 1, 0, 25)).toBeCloseTo(0.04);
+  });
+  it('rejects invalid frame settings', () => {
+    expect(validateSettings({ frameStep: 1.2, frameRateOverride: -1 })).toHaveLength(2);
+    expect(validateSettings({ frameStep: 3, frameRateOverride: 23.976 })).toEqual([]);
+  });
+});
+
+const ranges = (start: number, end: number) => ({ length: 1, start: () => start, end: () => end });
+describe('jump to time', () => {
+  it.each([
+    ['0:00', 0],
+    ['90:05', 5405],
+    ['01:24:35', 5075],
+  ])('parses %s', (value, expected) => {
+    expect(parseTimestamp(value)).toBe(expected);
+  });
+  it.each(['', '10', '02:60', '0:65:01', '-1:00', '1:2', '01:00junk'])('rejects %s', (text) => {
+    expect(parseTimestamp(text)).toBeUndefined();
+  });
+  it('bounds seeks and skips live gaps', () => {
+    const video = {
+      duration: 10,
+      buffered: ranges(90, 100),
+      seekable: ranges(110, 140),
+    } as unknown as HTMLVideoElement;
+    expect(jumpPosition(video, 15, false)).toBe(10);
+    expect(jumpPosition(video, 5, true)).toBe(95);
+    expect(jumpPosition(video, 15, true)).toBe(110);
+    expect(jumpPosition(video, 100, true)).toBe(140);
+  });
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -43,6 +111,38 @@ describe('Space', () => {
     expect(video.playbackRate).toBe(1.5);
     expect(toggle).not.toHaveBeenCalled();
   });
+});
+
+it('clears live A–B markers when the first position expires', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
+  const range = {
+    style: { setProperty: vi.fn() },
+    toggleAttribute: vi.fn(),
+    getAttribute: () => '10:50',
+  };
+  vi.stubGlobal('document', {
+    querySelector: (sel: string) => (sel === 'media-time-range' ? range : {}),
+  });
+  const video = Object.assign(new EventTarget(), {
+    readyState: 4,
+    duration: Infinity,
+    currentTime: 12,
+    seekable: ranges(10, 50),
+    buffered: ranges(10, 20),
+  }) as unknown as HTMLVideoElement;
+  state.video = video;
+  const notify = vi.fn();
+  const repeat = setupRepeat(video, notify);
+  repeat.markA();
+  video.currentTime = 15;
+  repeat.markB();
+  expect(video.currentTime).toBe(12);
+  Object.assign(video, { buffered: ranges(20, 30), seekable: ranges(20, 60) });
+  vi.advanceTimersByTime(1000);
+  expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('expired'));
+  expect(range.toggleAttribute).toHaveBeenCalledWith('data-a', false);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 describe('speed overrides', () => {
