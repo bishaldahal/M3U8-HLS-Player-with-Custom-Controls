@@ -6,6 +6,7 @@ export function setupLayout(
   dialog: HTMLDialogElement,
 ) {
   const media = video.nativeEl ?? video;
+  const viewport = controller.querySelector<HTMLElement>('.gesture-layer')!;
   const fit = dialog.querySelector<HTMLSelectElement>('#video-fit')!;
   const rotation = dialog.querySelector<HTMLSelectElement>('#video-rotation')!;
   const crop = dialog.querySelector<HTMLSelectElement>('#crop-ratio')!;
@@ -19,8 +20,8 @@ export function setupLayout(
   function update() {
     const angle = Number(rotation.value);
     const sideways = angle === 90 || angle === 270;
-    const width = controller.clientWidth;
-    const height = controller.clientHeight;
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
     let mediaWidth = sideways ? height : width;
     let mediaHeight = sideways ? width : height;
     const cropping = fit.value === 'crop';
@@ -49,7 +50,7 @@ export function setupLayout(
     for (const slider of [zoom, horizontal, vertical]) slider.value = slider.defaultValue;
     update();
   });
-  new ResizeObserver(update).observe(controller);
+  new ResizeObserver(update).observe(viewport);
 }
 
 export async function captureFrame(video: StreamVideoElement) {

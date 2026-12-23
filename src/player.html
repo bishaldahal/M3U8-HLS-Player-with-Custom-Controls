@@ -75,6 +75,7 @@
           aria-label="Playback tools"
           aria-haspopup="dialog"
           aria-controls="playback-tools"
+          aria-expanded="false"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -87,131 +88,131 @@
         <media-pip-button></media-pip-button>
         <media-fullscreen-button></media-fullscreen-button>
       </media-control-bar>
-    </media-controller>
-
-    <div id="tool-feedback" role="status" hidden></div>
-    <dialog id="playback-tools" aria-labelledby="tools-heading">
-      <header>
-        <h2 id="tools-heading">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wrench" /></svg>Playback tools
-        </h2>
-        <button id="tools-close" aria-label="Close playback tools">×</button>
-      </header>
-      <form id="jump-form">
-        <label for="jump-time">Jump to time</label>
-        <input id="jump-time" placeholder="mm:ss or hh:mm:ss" autocomplete="off" required />
-        <button>Go</button>
-      </form>
-      <p id="live-jump" hidden>Time from the earliest available footage.</p>
-      <section aria-labelledby="loop-title">
-        <div class="tool-row">
-          <h3 id="loop-title">A–B repeat</h3>
-          <label><input type="checkbox" id="repeat-video" /> Repeat video</label>
-        </div>
-        <div class="tool-row" id="loop-buttons">
-          <button id="mark-a">Set A</button>
-          <button id="mark-b">Set B</button>
-          <button id="clear-loop">Clear</button>
-        </div>
-      </section>
-      <button id="capture-frame">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 6h5l2-3h4l2 3h5v14H3z" />
-          <circle cx="12" cy="13" r="4" />
-        </svg>
-        Save frame
-      </button>
-      <details>
-        <summary>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M20 5v14M9 5l8 7-8 7z" /></svg
-          >Frame stepping
-        </summary>
-        <div class="tool-row">
-          <label for="frame-step">Frames per press</label>
-          <input id="frame-step" type="number" min="1" max="120" required />
-        </div>
-        <div class="tool-row">
-          <label for="frame-fps">FPS override</label>
-          <input id="frame-fps" type="number" min="1" max="240" step="any" placeholder="Auto" />
-        </div>
-        <p>Leave blank to detect the frame rate automatically.</p>
-        <div class="tool-row">
-          <button id="step-back">Previous</button>
-          <button id="step-forward">Next</button>
-        </div>
-      </details>
-      <details>
-        <summary>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="2" y="5" width="20" height="14" rx="2" />
-            <path d="M6 12V9h4m4 6h4v-3" /></svg
-          >Video layout
-        </summary>
-        <div class="tool-row">
-          <label for="video-fit">Sizing</label>
-          <select id="video-fit">
-            <option value="contain">Fit</option>
-            <option value="cover">Fill</option>
-            <option value="fill">Stretch</option>
-            <option value="crop">Crop</option>
-            <option value="none">Original size</option>
-          </select>
-        </div>
-        <div class="tool-row" id="crop-row" hidden>
-          <label for="crop-ratio">Crop ratio</label>
-          <select id="crop-ratio">
-            <option value="1.777778">16∶9</option>
-            <option value="1.333333">4∶3</option>
-            <option value="1">1∶1</option>
-            <option value="2.35">2.35∶1</option>
-            <option value="0.5625">9∶16</option>
-          </select>
-        </div>
-        <div class="tool-row">
-          <label for="video-rotation">Rotation</label>
-          <select id="video-rotation">
-            <option value="0">0°</option>
-            <option value="90">90°</option>
-            <option value="180">180°</option>
-            <option value="270">270°</option>
-          </select>
-        </div>
-        <div class="tool-row">
-          <label for="video-zoom">Zoom <output id="zoom-value">100%</output></label>
-          <input type="range" id="video-zoom" min="50" max="400" value="100" step="5" />
-        </div>
-        <div class="tool-row">
-          <label for="pan-x">Pan left/right</label>
-          <input type="range" id="pan-x" min="-100" max="100" value="0" />
-        </div>
-        <div class="tool-row">
-          <label for="pan-y">Pan up/down</label>
-          <input type="range" id="pan-y" min="-100" max="100" value="0" />
-        </div>
-        <button id="layout-reset">Reset layout</button>
-      </details>
-      <details>
-        <summary>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l4 2" /></svg
-          >Sleep timer and silence
-        </summary>
-        <form id="timer-form">
-          <label for="sleep-minutes">Minutes</label>
-          <input type="number" id="sleep-minutes" min="1" max="1440" value="30" required />
-          <button>Start</button>
-          <button type="button" id="stop-timer" disabled>Cancel</button>
+      <div id="tool-feedback" slot="dialog" noautohide role="status" hidden></div>
+      <dialog slot="dialog" noautohide id="playback-tools" aria-labelledby="tools-heading">
+        <header>
+          <h2 id="tools-heading" autofocus tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wrench" /></svg>Playback tools
+          </h2>
+          <button id="tools-close" aria-label="Close playback tools">×</button>
+        </header>
+        <form id="jump-form">
+          <label for="jump-time">Jump to time</label>
+          <input id="jump-time" placeholder="mm:ss or hh:mm:ss" autocomplete="off" required />
+          <button>Go</button>
         </form>
-        <p id="timer-status">Timer off</p>
-        <label><input type="checkbox" id="skip-silence" /> Skip silence</label>
-        <p>
-          After 0.5 seconds of silence, playback speeds up to 4×. Replaying skips known gaps.
-          Requires accessible, unmuted audio.
-        </p>
-      </details>
-      <div role="status" id="tools-status"></div>
-    </dialog>
+        <p id="live-jump" hidden>Time from the earliest available footage.</p>
+        <section aria-labelledby="loop-title">
+          <div class="tool-row">
+            <h3 id="loop-title">A–B repeat</h3>
+            <label><input type="checkbox" id="repeat-video" /> Repeat video</label>
+          </div>
+          <div class="tool-row" id="loop-buttons">
+            <button id="mark-a">Set A</button>
+            <button id="mark-b">Set B</button>
+            <button id="clear-loop">Clear</button>
+          </div>
+        </section>
+        <button id="capture-frame">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h5l2-3h4l2 3h5v14H3z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          Save frame
+        </button>
+        <details>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5v14M20 5v14M9 5l8 7-8 7z" /></svg
+            >Frame stepping
+          </summary>
+          <div class="tool-row">
+            <label for="frame-step">Frames per press</label>
+            <input id="frame-step" type="number" min="1" max="120" required />
+          </div>
+          <div class="tool-row">
+            <label for="frame-fps">FPS override</label>
+            <input id="frame-fps" type="number" min="1" max="240" step="any" placeholder="Auto" />
+          </div>
+          <p>Leave blank to detect the frame rate automatically.</p>
+          <div class="tool-row">
+            <button id="step-back">Previous</button>
+            <button id="step-forward">Next</button>
+          </div>
+        </details>
+        <details>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <path d="M6 12V9h4m4 6h4v-3" /></svg
+            >Video layout
+          </summary>
+          <div class="tool-row">
+            <label for="video-fit">Sizing</label>
+            <select id="video-fit">
+              <option value="contain">Fit</option>
+              <option value="cover">Fill</option>
+              <option value="fill">Stretch</option>
+              <option value="crop">Crop</option>
+              <option value="none">Original size</option>
+            </select>
+          </div>
+          <div class="tool-row" id="crop-row" hidden>
+            <label for="crop-ratio">Crop ratio</label>
+            <select id="crop-ratio">
+              <option value="1.777778">16∶9</option>
+              <option value="1.333333">4∶3</option>
+              <option value="1">1∶1</option>
+              <option value="2.35">2.35∶1</option>
+              <option value="0.5625">9∶16</option>
+            </select>
+          </div>
+          <div class="tool-row">
+            <label for="video-rotation">Rotation</label>
+            <select id="video-rotation">
+              <option value="0">0°</option>
+              <option value="90">90°</option>
+              <option value="180">180°</option>
+              <option value="270">270°</option>
+            </select>
+          </div>
+          <div class="tool-row">
+            <label for="video-zoom">Zoom <output id="zoom-value">100%</output></label>
+            <input type="range" id="video-zoom" min="50" max="400" value="100" step="5" />
+          </div>
+          <div class="tool-row">
+            <label for="pan-x">Pan left/right</label>
+            <input type="range" id="pan-x" min="-100" max="100" value="0" />
+          </div>
+          <div class="tool-row">
+            <label for="pan-y">Pan up/down</label>
+            <input type="range" id="pan-y" min="-100" max="100" value="0" />
+          </div>
+          <button id="layout-reset">Reset layout</button>
+        </details>
+        <details>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l4 2" /></svg
+            >Sleep timer and silence
+          </summary>
+          <form id="timer-form">
+            <label for="sleep-minutes">Minutes</label>
+            <input type="number" id="sleep-minutes" min="1" max="1440" value="30" required />
+            <button>Start</button>
+            <button type="button" id="stop-timer" disabled>Cancel</button>
+          </form>
+          <p id="timer-status">Timer off</p>
+          <label><input type="checkbox" id="skip-silence" /> Skip silence</label>
+          <p>
+            After 0.5 seconds of silence, playback speeds up to 4×. Replaying skips known gaps.
+            Requires accessible, unmuted audio.
+          </p>
+        </details>
+        <div role="status" id="tools-status"></div>
+      </dialog>
+    </media-controller>
 
     <aside id="review-prompt" aria-labelledby="review-heading" aria-live="polite" hidden>
       <h2 id="review-heading">

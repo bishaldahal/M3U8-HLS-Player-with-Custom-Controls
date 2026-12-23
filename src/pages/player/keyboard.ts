@@ -97,7 +97,8 @@ export function setupKeyboard(
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     if (!(target instanceof HTMLElement) || target.isContentEditable) return;
     if (target.matches('input,textarea,select')) return;
-    if (isDrmPopupOpen() || document.querySelector('.overlay, #playback-tools[open]')) return;
+    if (isDrmPopupOpen() || document.querySelector('.overlay')) return;
+    if ((key === ' ' || key === 'Enter') && target.matches('button,summary')) return;
 
     const action = keyMap.get(key);
     // Help can close itself. Other shortcuts only apply on the player or page background.
