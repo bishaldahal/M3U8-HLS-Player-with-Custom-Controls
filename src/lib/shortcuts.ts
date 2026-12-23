@@ -21,6 +21,26 @@ export const SHORTCUT_ACTIONS = [
     keys: [' ', 'k'],
   }),
   action({
+    id: 'playbackTools',
+    category: 'Playback Control',
+    description: 'Open playback tools',
+    keys: ['t'],
+  }),
+  action({
+    id: 'jumpToTime',
+    category: 'Playback Control',
+    description: 'Jump to time',
+    keys: ['g'],
+  }),
+  action({ id: 'markA', category: 'Playback Control', description: 'Set loop start', keys: ['['] }),
+  action({ id: 'markB', category: 'Playback Control', description: 'Set loop end', keys: [']'] }),
+  action({
+    id: 'clearLoop',
+    category: 'Playback Control',
+    description: 'Clear A–B loop',
+    keys: ['\\'],
+  }),
+  action({
     id: 'seekStart',
     category: 'Playback Control',
     description: 'Seek to the beginning',
@@ -145,6 +165,11 @@ export const FIXED_SHORTCUTS = [
 /** Toggles fire once per press; holding the key must not flip them back and forth. */
 export const NO_REPEAT_ACTIONS: ReadonlySet<ShortcutAction> = new Set<ShortcutAction>([
   'togglePlay',
+  'playbackTools',
+  'jumpToTime',
+  'markA',
+  'markB',
+  'clearLoop',
   'toggleMute',
   'toggleFullscreen',
   'toggleCaptions',

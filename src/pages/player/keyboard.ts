@@ -12,6 +12,7 @@ import { isDrmPopupOpen } from './drm';
 import type { PlaybackSpeed } from './playback-speed';
 import { seekBySeconds, seekToEnd, seekToPlaybackFraction } from './seeking';
 import { setupSpaceBoost } from './space-boost';
+import type { PlaybackTools } from './tools';
 import type { StreamVideoElement } from './types';
 
 /** Media Chrome sliders, menus and buttons handle their own navigation keys. */
@@ -27,6 +28,7 @@ export function setupKeyboard(
   controller: HTMLElement,
   video: StreamVideoElement,
   speed: PlaybackSpeed,
+  tools: PlaybackTools,
 ) {
   const modal = document.querySelector<HTMLDialogElement>('#keyboard-shortcuts')!;
   const list = document.getElementById('shortcuts-list')!;
@@ -41,14 +43,7 @@ export function setupKeyboard(
   }
 
   const actions: Record<ShortcutAction, () => void> = {
-    prevFrame: () => {
-      video.pause();
-      seekBySeconds(video, -1 / 48);
-    },
-    nextFrame: () => {
-      video.pause();
-      seekBySeconds(video, 1 / 48);
-    },
+    ...tools,
     togglePlay: () => request(video.paused ? 'mediaplayrequest' : 'mediapauserequest'),
     toggleMute: () =>
       request(video.muted || video.volume === 0 ? 'mediaunmuterequest' : 'mediamuterequest'),

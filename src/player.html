@@ -70,10 +70,71 @@
           </svg>
           <span slot="tooltip-content">Stats for nerds</span>
         </media-chrome-button>
+        <media-chrome-button
+          id="tools-button"
+          aria-label="Playback tools"
+          aria-haspopup="dialog"
+          aria-controls="playback-tools"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              id="wrench"
+              d="M21.5 6a6 6 0 0 1-7.6 7.6l-7.3 7.3a2.5 2.5 0 0 1-3.5-3.5l7.3-7.3A6 6 0 0 1 18 2.5l-4 4 3.5 3.5z"
+            />
+          </svg>
+          <span slot="tooltip-content">Playback tools</span>
+        </media-chrome-button>
         <media-pip-button></media-pip-button>
         <media-fullscreen-button></media-fullscreen-button>
       </media-control-bar>
     </media-controller>
+
+    <div id="tool-feedback" role="status" hidden></div>
+    <dialog id="playback-tools" aria-labelledby="tools-heading">
+      <header>
+        <h2 id="tools-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#wrench" /></svg>Playback tools
+        </h2>
+        <button id="tools-close" aria-label="Close playback tools">×</button>
+      </header>
+      <form id="jump-form">
+        <label for="jump-time">Jump to time</label>
+        <input id="jump-time" placeholder="mm:ss or hh:mm:ss" autocomplete="off" required />
+        <button>Go</button>
+      </form>
+      <p id="live-jump" hidden>Time from the earliest available footage.</p>
+      <section aria-labelledby="loop-title">
+        <div class="tool-row">
+          <h3 id="loop-title">A–B repeat</h3>
+          <label><input type="checkbox" id="repeat-video" /> Repeat video</label>
+        </div>
+        <div class="tool-row" id="loop-buttons">
+          <button id="mark-a">Set A</button>
+          <button id="mark-b">Set B</button>
+          <button id="clear-loop">Clear</button>
+        </div>
+      </section>
+      <details>
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M20 5v14M9 5l8 7-8 7z" /></svg
+          >Frame stepping
+        </summary>
+        <div class="tool-row">
+          <label for="frame-step">Frames per press</label>
+          <input id="frame-step" type="number" min="1" max="120" required />
+        </div>
+        <div class="tool-row">
+          <label for="frame-fps">FPS override</label>
+          <input id="frame-fps" type="number" min="1" max="240" step="any" placeholder="Auto" />
+        </div>
+        <p>Leave blank to detect the frame rate automatically.</p>
+        <div class="tool-row">
+          <button id="step-back">Previous</button>
+          <button id="step-forward">Next</button>
+        </div>
+      </details>
+      <div role="status" id="tools-status"></div>
+    </dialog>
 
     <aside id="review-prompt" aria-labelledby="review-heading" aria-live="polite" hidden>
       <h2 id="review-heading">

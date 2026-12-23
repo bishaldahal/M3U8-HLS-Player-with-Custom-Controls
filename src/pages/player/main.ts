@@ -22,6 +22,7 @@ import { buildCueCss } from '../../lib/subtitles';
 import { setupDashDrm } from './drm';
 import { clearPlaybackErrorUI, setSiteHeadersAction, showFatalError } from './errors';
 import { setupPlayerGestures } from './gestures';
+import { setupPlaybackTools } from './tools';
 import { setupKeyboard } from './keyboard';
 import {
   createStreamElement,
@@ -334,7 +335,8 @@ async function init(): Promise<void> {
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video, speed);
   void setupReviewPrompt(video);
-  setupKeyboard(controller, video, speed);
+  const tools = setupPlaybackTools(video, settings);
+  setupKeyboard(controller, video, speed, tools);
   setupPlayerGestures(controller, speed);
   video.focus();
 }

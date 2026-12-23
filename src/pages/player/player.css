@@ -1,3 +1,5 @@
+@import '../../lib/studio.css';
+
 body {
   margin: 0;
   background-color: black;
@@ -296,51 +298,27 @@ media-playback-rate-menu {
 
 /* Keyboard shortcuts modal */
 .keyboard-shortcuts {
-  margin: 0;
-  padding: 40px;
-  width: 90vw;
-  max-width: 1000px;
-  max-height: 90vh;
+  padding: 32px;
+  width: min(90vw, 1000px);
+  max-height: 90dvh;
   border-radius: 12px;
-  background: var(--dialog-page);
-  border: 1px solid var(--dialog-border);
-  box-shadow: 0 16px 64px rgba(0, 0, 0, 0.8);
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  overflow: auto;
-  z-index: 1000;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  box-shadow: 0 16px 64px #0008;
   box-sizing: border-box;
 }
 
-.keyboard-shortcuts::backdrop {
-  background: transparent;
-}
-
-.keyboard-shortcuts::-webkit-scrollbar {
-  width: 10px;
-}
-
-.keyboard-shortcuts::-webkit-scrollbar-track {
-  background: var(--dialog-surface);
-  border-radius: 8px;
-}
-
-.keyboard-shortcuts::-webkit-scrollbar-thumb {
-  background: var(--dialog-border);
-  border-radius: 8px;
-}
-
-.keyboard-shortcuts::-webkit-scrollbar-thumb:hover {
-  background: var(--dialog-strong-border);
+.keyboard-shortcuts::backdrop,
+#playback-tools::backdrop {
+  background: #0003;
 }
 
 .keyboard-shortcuts h1 {
   font-size: 28px;
   margin-top: 0;
   margin-bottom: 12px;
-  color: var(--dialog-heading);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -351,10 +329,10 @@ media-playback-rate-menu {
 .category-title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--dialog-accent);
+  color: var(--accent);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--dialog-inset);
+  border-bottom: 1px solid var(--rule);
 }
 
 .keyboard-shortcuts ul {
@@ -376,17 +354,18 @@ media-playback-rate-menu {
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
-  background: var(--dialog-surface);
-  border: 1px solid var(--dialog-border);
+  background: var(--panel);
+  border: 1px solid var(--rule);
   border-radius: 8px;
-  font-size: 14px;
-  color: var(--dialog-text);
-  transition: all 0.2s;
+  font:
+    14px system-ui,
+    sans-serif;
+  color: var(--ink);
 }
 
 .keyboard-shortcuts code:hover {
-  background: var(--dialog-hover);
-  border-color: var(--dialog-accent);
+  background: var(--inset);
+  border-color: var(--accent);
 }
 
 .key-binding {
@@ -397,46 +376,30 @@ media-playback-rate-menu {
   gap: 6px;
 }
 
-.key-binding .key {
-  display: inline-block;
-  padding: 4px 10px;
-  background: var(--dialog-inset);
-  border: 1px solid var(--dialog-border);
-  border-radius: 6px;
-  color: var(--dialog-text);
-  font:
-    600 12px 'Monaco',
-    'Courier New',
-    monospace;
-  min-width: 28px;
-  text-align: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
 #close-shortcuts {
   position: absolute;
   top: 20px;
   right: 20px;
   padding: 10px 20px;
-  background: #238636;
+  background: var(--gold);
   border: none;
   border-radius: 8px;
-  color: #fff;
-  font-size: 14px;
+  color: var(--on-gold);
+  font:
+    14px system-ui,
+    sans-serif;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
 }
 
 #close-shortcuts:hover {
-  background: #2ea043;
-  transform: translateY(-2px);
+  filter: brightness(1.06);
 }
 
 #customize-shortcuts {
   display: inline-block;
   margin-bottom: 20px;
-  color: var(--dialog-accent);
+  color: var(--accent);
   font-size: 14px;
 }
 
