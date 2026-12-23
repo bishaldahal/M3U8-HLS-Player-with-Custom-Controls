@@ -5,6 +5,7 @@ import { setupRepeat } from './repeat';
 import { jumpPosition, parseTimestamp, seekToPosition } from './seeking';
 import { isLive } from './state';
 import type { StreamVideoElement } from './types';
+import { captureFrame, setupLayout } from './video-layout';
 
 export type PlaybackTools = ReturnType<typeof setupPlaybackTools>;
 
@@ -45,7 +46,11 @@ function setupFrameSteps(
   return { prevFrame, nextFrame };
 }
 
-export function setupPlaybackTools(video: StreamVideoElement, settings: PlayerSettings) {
+export function setupPlaybackTools(
+  controller: HTMLElement,
+  video: StreamVideoElement,
+  settings: PlayerSettings,
+) {
   const dialog = byId<HTMLDialogElement>('playback-tools');
   const feedback = byId('tool-feedback');
   const status = byId('tools-status');
@@ -88,8 +93,19 @@ export function setupPlaybackTools(video: StreamVideoElement, settings: PlayerSe
     dialog.close();
   };
 
+  byId('capture-frame').onclick = async () => {
+    try {
+      await captureFrame(video);
+      notify('PNG download started.');
+    } catch (error) {
+      if (error instanceof DOMException) notify('The browser blocked capture of this video.');
+      else notify(error instanceof Error ? error.message : 'Could not save frame.');
+    }
+  };
+
   const frames = setupFrameSteps(video, settings, notify);
   const repeat = setupRepeat(video, notify);
+  setupLayout(video, controller, dialog);
 
   return {
     ...repeat,

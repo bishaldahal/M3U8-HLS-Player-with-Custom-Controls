@@ -114,6 +114,13 @@
           <button id="clear-loop">Clear</button>
         </div>
       </section>
+      <button id="capture-frame">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h5l2-3h4l2 3h5v14H3z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        Save frame
+      </button>
       <details>
         <summary>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M20 5v14M9 5l8 7-8 7z" /></svg
@@ -132,6 +139,56 @@
           <button id="step-back">Previous</button>
           <button id="step-forward">Next</button>
         </div>
+      </details>
+      <details>
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M6 12V9h4m4 6h4v-3" /></svg
+          >Video layout
+        </summary>
+        <div class="tool-row">
+          <label for="video-fit">Sizing</label>
+          <select id="video-fit">
+            <option value="contain">Fit</option>
+            <option value="cover">Fill</option>
+            <option value="fill">Stretch</option>
+            <option value="crop">Crop</option>
+            <option value="none">Original size</option>
+          </select>
+        </div>
+        <div class="tool-row" id="crop-row" hidden>
+          <label for="crop-ratio">Crop ratio</label>
+          <select id="crop-ratio">
+            <option value="1.777778">16∶9</option>
+            <option value="1.333333">4∶3</option>
+            <option value="1">1∶1</option>
+            <option value="2.35">2.35∶1</option>
+            <option value="0.5625">9∶16</option>
+          </select>
+        </div>
+        <div class="tool-row">
+          <label for="video-rotation">Rotation</label>
+          <select id="video-rotation">
+            <option value="0">0°</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </div>
+        <div class="tool-row">
+          <label for="video-zoom">Zoom <output id="zoom-value">100%</output></label>
+          <input type="range" id="video-zoom" min="50" max="400" value="100" step="5" />
+        </div>
+        <div class="tool-row">
+          <label for="pan-x">Pan left/right</label>
+          <input type="range" id="pan-x" min="-100" max="100" value="0" />
+        </div>
+        <div class="tool-row">
+          <label for="pan-y">Pan up/down</label>
+          <input type="range" id="pan-y" min="-100" max="100" value="0" />
+        </div>
+        <button id="layout-reset">Reset layout</button>
       </details>
       <div role="status" id="tools-status"></div>
     </dialog>
