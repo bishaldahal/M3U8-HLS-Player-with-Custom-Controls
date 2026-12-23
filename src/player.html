@@ -22,11 +22,18 @@
       </div>
       <media-play-button class="center-play" slot="centered-chrome"></media-play-button>
       <media-loading-indicator slot="centered-chrome" noautohide></media-loading-indicator>
-      <media-audio-track-menu hidden anchor="auto"></media-audio-track-menu>
-      <media-rendition-menu hidden anchor="auto"></media-rendition-menu>
-      <media-captions-menu hidden anchor="auto"></media-captions-menu>
+      <media-audio-track-menu
+        hidden
+        noautohide
+        slot="dialog"
+        anchor="auto"
+      ></media-audio-track-menu>
+      <media-rendition-menu hidden noautohide slot="dialog" anchor="auto"></media-rendition-menu>
+      <media-captions-menu hidden noautohide slot="dialog" anchor="auto"></media-captions-menu>
       <media-playback-rate-menu
         hidden
+        noautohide
+        slot="dialog"
         anchor="auto"
         rates="0.5 0.75 1 1.25 1.5 1.75 2 3 4"
       ></media-playback-rate-menu>

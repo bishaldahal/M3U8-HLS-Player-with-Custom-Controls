@@ -18,25 +18,24 @@ media-controller > [slot='media']:focus {
   outline: none;
 }
 
-media-captions-menu-button {
-  display: none;
-}
-
-media-captions-menu-button[mediasubtitleslist] {
-  display: block;
-}
-
-media-audio-track-menu-button {
-  display: block;
-}
-
-media-audio-track-menu-button[mediaaudiotrackunavailable] {
+media-captions-menu-button:not([mediasubtitleslist]),
+media-audio-track-menu-button[mediaaudiotrackunavailable],
+media-rendition-menu-button[mediarenditionunavailable],
+media-pip-button[mediapipunavailable],
+media-volume-range[mediavolumeunavailable] {
   display: none;
 }
 
 media-time-range {
   --media-time-range-buffered-color: #fff;
   --media-range-bar-color: #fa50b5;
+}
+
+/* A tap can leave a button in :hover long after its menu opens. */
+@media (hover: none), (pointer: coarse) {
+  media-controller {
+    --media-tooltip-display: none;
+  }
 }
 
 /* Touch gestures: replaces media-chrome's default gesture receiver */
@@ -138,7 +137,6 @@ media-time-range {
   }
 }
 
-/* Phones and tablets */
 @media (pointer: coarse) {
   media-control-bar {
     --media-control-height: 28px;
@@ -146,13 +144,19 @@ media-time-range {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* Volume is set with the hardware buttons; seek buttons are replaced by double-tap. */
-  media-volume-range,
-  media-mute-button,
-  media-seek-backward-button,
-  media-seek-forward-button,
+  .overlay-btn {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  media-playback-rate-menu-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   media-control-bar > media-play-button,
-  media-pip-button {
+  media-seek-backward-button,
+  media-seek-forward-button {
     display: none;
   }
 
@@ -171,19 +175,11 @@ media-time-range {
   media-loading-indicator {
     position: absolute;
   }
-}
 
-@media (pointer: coarse) {
-  .overlay-btn {
-    min-height: 44px;
-    padding-inline: 16px;
-  }
-}
-
-@media (pointer: coarse) {
-  media-playback-rate-menu-button {
-    min-width: 44px;
-    min-height: 44px;
+  /* Media Chrome fades controls with opacity. Let taps reach the gesture layer while hidden. */
+  media-controller[userinactive]:not([mediapaused], [mediaiscasting], [mediaisairplaying])
+    :is(.center-play, media-control-bar, media-control-bar > *) {
+    pointer-events: none;
   }
 }
 
@@ -192,18 +188,50 @@ media-playback-rate-menu {
   overflow-y: auto;
 }
 
-@media (pointer: coarse) and (max-width: 480px) {
+@media (max-width: 479px), (pointer: coarse) and (max-width: 819px) {
+  media-volume-range {
+    display: none;
+  }
+}
+
+/* Wrap controls in narrow desktop windows without changing their input behavior. */
+@media (pointer: coarse), (max-width: 699px) {
+  media-controller {
+    --seek-row-height: 48px;
+  }
+
+  /* Media Chrome anchors menus to the button below the seek row. */
+  media-controller > [role='menu'] {
+    margin-bottom: var(--seek-row-height);
+  }
+
   media-control-bar {
+    --media-button-padding: 10px 8px;
     flex-wrap: wrap;
   }
 
-  media-time-range {
+  /* Break the row after the clock, regardless of which tracks are available. */
+  media-control-bar::after {
+    content: '';
     flex-basis: 100%;
-    min-height: 32px;
+  }
+
+  media-time-display ~ * {
+    order: 1;
+    flex-grow: 1;
+  }
+
+  /* Media Chrome gives both sliders a minimum height of 100% of the entire bar. */
+  media-volume-range,
+  media-time-range {
+    min-height: var(--seek-row-height);
+  }
+
+  media-time-range {
+    flex: 1;
   }
 
   media-time-display {
-    margin-right: auto;
     padding-inline: 4px;
     font-size: 13px;
   }
