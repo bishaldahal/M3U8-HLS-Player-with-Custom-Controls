@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  NO_REPEAT_ACTIONS,
   SHORTCUT_ACTIONS,
   SHORTCUTS_KEY,
   actionForKey,
@@ -50,6 +51,14 @@ const press = (
 });
 
 describe('shortcut defaults', () => {
+  it('cycles sizing once per press and respects custom bindings for v', () => {
+    expect(buildKeyMap(defaultBindings()).get('v')).toBe('cycleVideoSizing');
+    expect(NO_REPEAT_ACTIONS.has('cycleVideoSizing')).toBe(true);
+    const keys = buildKeyMap(resolveBindings({ toggleMute: ['v'], cycleVideoSizing: ['z'] }));
+    expect(keys.get('v')).toBe('toggleMute');
+    expect(keys.get('z')).toBe('cycleVideoSizing');
+  });
+
   it('give every key to exactly one action', () => {
     const keys = SHORTCUT_ACTIONS.flatMap((a) => a.keys);
     expect(new Set(keys).size).toBe(keys.length);

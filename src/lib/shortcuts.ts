@@ -121,6 +121,12 @@ export const SHORTCUT_ACTIONS = [
   }),
   action({ id: 'nextFrame', category: 'Frame Navigation', description: 'Next frame', keys: ['.'] }),
   action({
+    id: 'cycleVideoSizing',
+    category: 'View Controls',
+    description: 'Cycle video sizing',
+    keys: ['v'],
+  }),
+  action({
     id: 'toggleFullscreen',
     category: 'View Controls',
     description: 'Toggle fullscreen',
@@ -171,6 +177,7 @@ export const NO_REPEAT_ACTIONS: ReadonlySet<ShortcutAction> = new Set<ShortcutAc
   'markB',
   'clearLoop',
   'toggleMute',
+  'cycleVideoSizing',
   'toggleFullscreen',
   'toggleCaptions',
   'enterPip',
