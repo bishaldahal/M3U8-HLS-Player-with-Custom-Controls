@@ -1,8 +1,11 @@
 import './tools.css';
 import { saveSettings, type PlayerSettings } from '../../lib/settings';
+import { formatTime } from '../../lib/time';
 import { trackFrames } from './frames';
+import type { PlaybackSpeed } from './playback-speed';
 import { setupRepeat } from './repeat';
 import { jumpPosition, parseTimestamp, seekToPosition } from './seeking';
+import { setupSilence } from './silence';
 import { isLive } from './state';
 import type { StreamVideoElement } from './types';
 import { captureFrame, setupLayout } from './video-layout';
@@ -10,6 +13,41 @@ import { captureFrame, setupLayout } from './video-layout';
 export type PlaybackTools = ReturnType<typeof setupPlaybackTools>;
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function setupSleepTimer(video: HTMLVideoElement, notify: (text: string) => void) {
+  const minutes = byId<HTMLInputElement>('sleep-minutes');
+  const status = byId('timer-status');
+  const cancel = byId<HTMLButtonElement>('stop-timer');
+  let timer: number;
+  let deadline: number;
+
+  function stop() {
+    clearInterval(timer);
+    cancel.disabled = true;
+    status.textContent = 'Timer off';
+  }
+
+  function tick() {
+    const remaining = Math.ceil((deadline - Date.now()) / 1000);
+    if (remaining > 0) {
+      status.textContent = 'Pausing in ' + formatTime(remaining);
+      return;
+    }
+    stop();
+    video.pause();
+    notify('Sleep timer finished');
+  }
+
+  cancel.onclick = stop;
+  byId('timer-form').onsubmit = (event) => {
+    event.preventDefault();
+    clearInterval(timer);
+    deadline = Date.now() + minutes.valueAsNumber * 60000;
+    cancel.disabled = false;
+    timer = window.setInterval(tick, 1000);
+    tick();
+  };
+}
 
 function setupFrameSteps(
   video: StreamVideoElement,
@@ -49,6 +87,7 @@ function setupFrameSteps(
 export function setupPlaybackTools(
   controller: HTMLElement,
   video: StreamVideoElement,
+  speed: PlaybackSpeed,
   settings: PlayerSettings,
 ) {
   const dialog = byId<HTMLDialogElement>('playback-tools');
@@ -105,7 +144,9 @@ export function setupPlaybackTools(
 
   const frames = setupFrameSteps(video, settings, notify);
   const repeat = setupRepeat(video, notify);
+  setupSleepTimer(video, notify);
   setupLayout(video, controller, dialog);
+  setupSilence(video, speed, notify);
 
   return {
     ...repeat,

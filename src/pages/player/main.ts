@@ -335,7 +335,7 @@ async function init(): Promise<void> {
   trackPlaybackResumePosition(video);
   setupPlaybackPersistence(video, speed);
   void setupReviewPrompt(video);
-  const tools = setupPlaybackTools(controller, video, settings);
+  const tools = setupPlaybackTools(controller, video, speed, settings);
   setupKeyboard(controller, video, speed, tools);
   setupPlayerGestures(controller, speed);
   video.focus();

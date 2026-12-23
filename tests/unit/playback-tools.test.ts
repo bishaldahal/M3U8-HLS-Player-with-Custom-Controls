@@ -3,6 +3,7 @@ import { validateSettings } from '../../src/lib/settings';
 import { FrameHistory } from '../../src/pages/player/frames';
 import { setupRepeat } from '../../src/pages/player/repeat';
 import { jumpPosition, parseTimestamp } from '../../src/pages/player/seeking';
+import { isQuiet, SilenceDetector } from '../../src/pages/player/silence';
 import { setupSpaceBoost } from '../../src/pages/player/space-boost';
 import { PlaybackSpeed } from '../../src/pages/player/playback-speed';
 import { state } from '../../src/pages/player/state';
@@ -143,6 +144,37 @@ it('clears live A–B markers when the first position expires', () => {
   expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('expired'));
   expect(range.toggleAttribute).toHaveBeenCalledWith('data-a', false);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('distinguishes quiet samples from speech-level signals', () => {
+  expect(isQuiet(new Float32Array([0, 0.001, -0.001]))).toBe(true);
+  expect(isQuiet(new Float32Array([0, 0.1, -0.1]))).toBe(false);
+});
+
+describe('silence detection', () => {
+  it('requires audible input before speeding through quiet gaps', () => {
+    const detector = new SilenceDetector();
+    expect(detector.sample(0, true)).toBe('restore');
+    expect(detector.sample(2, true)).toBe('restore');
+    detector.sample(3, false);
+    expect(detector.sample(4, true)).toBe('restore');
+    expect(detector.sample(4.6, true)).toBe('accelerate');
+    expect(detector.sample(8, true)).toBe('accelerate');
+    expect(detector.sample(8.1, false)).toBe('restore');
+    detector.sample(4, true);
+    expect(detector.sample(5, true)).toEqual({ seekTo: 7.8 });
+  });
+
+  it('does not learn a gap across a seek', () => {
+    const detector = new SilenceDetector();
+    detector.sample(0, false);
+    detector.sample(1, true);
+    detector.interrupt();
+    detector.sample(50, true);
+    detector.sample(51, false);
+    detector.sample(1, true);
+    expect(detector.sample(2, true)).toBe('accelerate');
+  });
 });
 
 describe('speed overrides', () => {
