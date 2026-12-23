@@ -1,4 +1,5 @@
-import { formatTime } from '../../lib/time';
+import type { Notify } from './types';
+import { formatFrameTime } from '../../lib/time';
 import { getMergedLivePlaybackRanges } from './live-timeline';
 import { seekToPosition } from './seeking';
 import { isLive } from './state';
@@ -23,18 +24,27 @@ function renderMarkers(range: HTMLElement, duration: number, loop?: Loop) {
   place('b', loop?.end);
 }
 
-export function setupRepeat(video: HTMLVideoElement, notify: (message: string) => void) {
+export function setupRepeat(video: HTMLVideoElement, notify: Notify) {
   const range = document.querySelector<HTMLElement>('media-time-range')!;
   const start = document.querySelector<HTMLButtonElement>('#mark-a')!;
   const end = document.querySelector<HTMLButtonElement>('#mark-b')!;
   const clear = document.querySelector<HTMLButtonElement>('#clear-loop')!;
   const repeat = document.querySelector<HTMLInputElement>('#repeat-video')!;
+  const status = document.querySelector<HTMLElement>('#loop-status')!;
   let loop: Loop | undefined;
   let timer: number | undefined;
 
   function render() {
-    start.textContent = loop ? 'A ' + formatTime(loop.start) : 'Set A';
-    end.textContent = loop?.end === undefined ? 'Set B' : 'B ' + formatTime(loop.end);
+    start.toggleAttribute('data-set', !!loop);
+    end.toggleAttribute('data-set', loop?.end !== undefined);
+    status.textContent = repeat.checked ? 'Repeating the whole video' : '';
+    if (loop) {
+      const a = formatFrameTime(loop.start);
+      status.textContent =
+        loop.end === undefined
+          ? `A at ${a}. Play or seek ahead, then set B.`
+          : `Loop ${a} – ${formatFrameTime(loop.end)}`;
+    }
     clear.disabled = end.disabled = !loop;
     renderMarkers(range, video.duration, loop);
   }
@@ -56,43 +66,61 @@ export function setupRepeat(video: HTMLVideoElement, notify: (message: string) =
     if (!loop) return;
     if (isLive() && startExpired(video, loop.start)) {
       setLoop();
-      notify('A–B repeat cleared. The start has expired.');
+      notify('Loop expired. Set A again.', 'marker', 'warning');
       return;
     }
     if (loop.end === undefined || video.seeking || video.currentTime < loop.end) return;
     const ended = video.ended;
     if (video.paused && !ended) return;
     seekToPosition(video, loop.start);
-    if (ended) void video.play().catch(() => notify('Press play to repeat.'));
+    if (ended)
+      void video.play().catch(() => notify('Press play to restart the loop.', 'repeat', 'warning'));
   }
 
   function markA() {
-    if (video.readyState < 1) return notify('Wait for the video to load.');
-    setLoop({ start: video.currentTime });
-    notify('Start set at ' + formatTime(video.currentTime));
+    if (video.readyState < 1) return notify('Wait for the video to load.', 'marker', 'warning');
+    const start = video.currentTime;
+    const replacingVideo = repeat.checked;
+    setLoop({ start });
+    notify(
+      replacingVideo
+        ? 'Loop start set. Video repeat off.'
+        : `A set at ${formatFrameTime(start)}. Set B next.`,
+      'marker',
+    );
   }
 
   function markB() {
-    if (video.readyState < 1) return notify('Wait for the video to load.');
+    if (video.readyState < 1) return notify('Wait for the video to load.', 'marker', 'warning');
     const time = video.currentTime;
-    if (!loop || time <= loop.start) return notify('Set A before the end point.');
+    if (!loop) return notify('Set the loop start (A) first.', 'marker', 'warning');
+    if (time <= loop.start) return notify('Move past A before setting B.', 'marker', 'warning');
     const { start } = loop;
     setLoop({ start, end: time });
     seekToPosition(video, start);
-    notify('Repeating ' + formatTime(start) + ' – ' + formatTime(time));
+    const times = `${formatFrameTime(start)}–${formatFrameTime(time)}`;
+    notify(video.paused ? 'Press play to repeat A–B.' : `Looping ${times}`, 'repeat');
   }
 
   function clearLoop() {
+    if (!loop) return notify('There’s no A–B loop to clear.', 'repeat', 'info');
     setLoop();
-    notify('A–B repeat cleared');
+    notify('Both loop points cleared.', 'repeat');
   }
 
   start.onclick = markA;
   end.onclick = markB;
   clear.onclick = clearLoop;
   repeat.onchange = () => {
-    if (repeat.checked) setLoop();
+    const replacedLoop = !!loop;
     video.loop = repeat.checked;
+    setLoop();
+    if (replacedLoop) notify('Now repeating the whole video.', 'repeat');
+    else
+      notify(
+        repeat.checked ? 'Video will repeat at the end.' : 'Video will stop at the end.',
+        'repeat',
+      );
   };
   video.addEventListener('ended', monitor);
   video.addEventListener('progress', () => {

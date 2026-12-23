@@ -1,9 +1,10 @@
-import type { StreamVideoElement } from './types';
+import type { Notify, StreamVideoElement } from './types';
 
 export function setupLayout(
   video: StreamVideoElement,
   controller: HTMLElement,
   dialog: HTMLDialogElement,
+  notify: Notify,
 ) {
   const media = video.nativeEl ?? video;
   const viewport = controller.querySelector<HTMLElement>('.gesture-layer')!;
@@ -15,6 +16,8 @@ export function setupLayout(
   const vertical = dialog.querySelector<HTMLInputElement>('#pan-y')!;
 
   const cropRow = dialog.querySelector<HTMLElement>('#crop-row')!;
+  const panX = dialog.querySelector<HTMLElement>('#pan-x-value')!;
+  const panY = dialog.querySelector<HTMLElement>('#pan-y-value')!;
   const zoomValue = dialog.querySelector<HTMLOutputElement>('#zoom-value')!;
 
   function update() {
@@ -40,6 +43,8 @@ export function setupLayout(
     media.style.objectFit = cropping ? 'cover' : fit.value;
     video.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg) scale(${zoom.valueAsNumber / 100})`;
     zoomValue.value = zoom.value + '%';
+    panX.textContent = horizontal.value + '%';
+    panY.textContent = vertical.value + '%';
   }
 
   for (const control of [fit, rotation, crop, zoom, horizontal, vertical]) {
@@ -49,13 +54,15 @@ export function setupLayout(
     for (const select of [fit, rotation, crop]) select.selectedIndex = 0;
     for (const slider of [zoom, horizontal, vertical]) slider.value = slider.defaultValue;
     update();
+    notify('Layout reset to fit at 100% zoom.', 'layout');
   });
   new ResizeObserver(update).observe(viewport);
 }
 
 export async function captureFrame(video: StreamVideoElement) {
   const media = video.nativeEl ?? video;
-  if (!media.videoWidth || media.readyState < 2) throw new Error('Wait for a video frame.');
+  if (!media.videoWidth || media.readyState < 2)
+    throw new Error('Wait for a frame, then try again.');
   if (media.mediaKeys) throw new Error('Frame capture is unavailable for protected video.');
   const canvas = document.createElement('canvas');
   canvas.width = media.videoWidth;
@@ -65,10 +72,11 @@ export async function captureFrame(video: StreamVideoElement) {
   context.drawImage(media, 0, 0);
   const name = `frame-${media.currentTime.toFixed(3)}s.png`;
   const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!image) throw new Error('Could not encode this frame.');
+  if (!image) throw new Error('Try saving a different frame.');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(image);
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  return name;
 }

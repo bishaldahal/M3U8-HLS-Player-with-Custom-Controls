@@ -1,3 +1,8 @@
+import type { ActionIconName } from '../../lib/action-icon';
+
+export type ToolMessage = 'info' | 'success' | 'warning' | 'error';
+export type Notify = (message: string, icon: ActionIconName, kind?: ToolMessage) => void;
+
 export type Listener = (...args: unknown[]) => void;
 
 export type HlsLoadPolicyName = 'manifestLoadPolicy' | 'playlistLoadPolicy' | 'fragLoadPolicy';
