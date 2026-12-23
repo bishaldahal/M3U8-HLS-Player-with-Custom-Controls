@@ -230,3 +230,63 @@ describe('history', () => {
     expect((await loadHistory()).map((e) => e.url)).toEqual(['p']);
   });
 });
+
+describe('concurrent storage updates', () => {
+  const a = 'https://x.test/a.m3u8';
+  const b = 'https://x.test/b.mpd';
+
+  it('keeps simultaneous progress saves from different players', async () => {
+    await Promise.all([saveToHistory(a, 'A', 12, 100), saveToHistory(b, 'B', 35, 100)]);
+    expect(await getResumePosition(a)).toBe(12);
+    expect(await getResumePosition(b)).toBe(35);
+  });
+
+  it('preserves edits and deletions while a player saves', async () => {
+    data[HISTORY_KEY] = [entry({ url: a }), entry({ url: b })];
+    await Promise.all([
+      renameHistoryEntry(a, 'New name'),
+      toggleHistoryPin(a),
+      deleteHistoryEntry(b),
+      saveToHistory(a, 'A', 42, 100),
+    ]);
+    expect(await loadHistory()).toMatchObject([
+      { url: a, customTitle: 'New name', pinned: true, currentTime: 42 },
+    ]);
+  });
+
+  it('clears unpinned entries after pending saves', async () => {
+    await Promise.all([
+      saveToHistory(a, 'A', 12, 100),
+      toggleHistoryPin(a),
+      saveToHistory(b, 'B', 35, 100),
+      clearHistory(),
+    ]);
+    expect(await loadHistory()).toMatchObject([{ url: a, pinned: true }]);
+  });
+
+  it('does not replace history after a failed read and releases the lock', async () => {
+    const { storage } = memoryStorage({ [HISTORY_KEY]: [entry({ url: a })] });
+    setStorage(storage);
+    vi.spyOn(storage, 'get').mockRejectedValueOnce(new Error('read failed'));
+    await expect(clearHistory()).rejects.toThrow('read failed');
+    await saveToHistory(b, 'B', 35, 100);
+    expect(await loadHistory()).toHaveLength(2);
+  });
+
+  it('preserves saved quality when an unrelated update cannot read settings', async () => {
+    const { storage } = memoryStorage({ [SETTINGS_KEY]: { preferredQuality: 'highest' } });
+    setStorage(storage);
+    vi.spyOn(storage, 'get').mockRejectedValueOnce(new Error('read failed'));
+
+    await expect(saveSettings({ playbackRate: 2 })).rejects.toThrow('read failed');
+    expect((await loadSettings()).preferredQuality).toBe('highest');
+  });
+
+  it('persists preferred quality alongside a playback speed update', async () => {
+    await Promise.all([
+      saveSettings({ preferredQuality: 'highest' }),
+      saveSettings({ playbackRate: 2 }),
+    ]);
+    expect(await loadSettings()).toMatchObject({ preferredQuality: 'highest', playbackRate: 2 });
+  });
+});
