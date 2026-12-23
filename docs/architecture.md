@@ -42,6 +42,25 @@ flowchart LR
   C <--> G[(storage.local: settings, history, site headers)]
 ```
 
+## Player controls
+
+`pages/player/main.ts` creates one `PlaybackSpeed` per player and connects the
+video, dialog, keyboard and pointer handlers. Three decisions are shared across
+those controls.
+
+- **Speed.** `playback-speed.ts` tracks the selected rate separately from a
+  temporary override. Persistence reads `speed.selected`. A hold can interrupt
+  silence skipping, and releasing it restores the latest selected rate.
+- **Seeking.** `seeking.ts` resolves timestamps and live ranges. Its
+  `seekToPosition` also updates the resume position immediately so a play event
+  arriving before `seeked` cannot undo a manual seek.
+- **Playback tools.** `tools.ts` connects the dialog controls to the same actions
+  used by keyboard shortcuts. Frame timing lives in `frames.ts`, loop points in
+  `repeat.ts`, and picture adjustments in `video-layout.ts`. In `silence.ts`,
+  `SilenceDetector` decides when to accelerate or seek from audio samples.
+  The browser audio monitor owns the captured tracks and releases them when
+  detection stops.
+
 ## Request headers
 
 The player never edits page requests. Headers are added with `declarativeNetRequest` rules that only match requests initiated by the extension:
