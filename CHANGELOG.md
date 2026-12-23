@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.3.1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.3.0...v2.3.1) (2026-12-23)
+
+
+### Features
+
+* **player:** add Stats for nerds with playback and network diagnostics ([90afa09](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/90afa096300381017985bcce561832e08bde38be))
+
+
+### Bug Fixes
+
+* **player:** keep touch menus and responsive controls accessible ([cbdb8d7](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/cbdb8d7d758e5012b226821ce219eec4f02c4a31))
+* **player:** recover transient HLS failures and keep buffering visible ([116604a](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/116604adb83e41840ebcde38d52a24b2d29c512f))
+
 ## [2.3.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.2.0...v2.3.0) (2026-12-21)
 
 
