@@ -67,5 +67,6 @@ export interface VideoRenditions extends ArrayLike<{ height?: number; bitrate?: 
 export type StreamVideoElement = HTMLVideoElement & {
   api?: EngineApi;
   nativeEl?: HTMLVideoElement;
+  audioTracks?: EventTarget;
   videoRenditions?: VideoRenditions;
 };
