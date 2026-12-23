@@ -22,6 +22,16 @@
       </div>
       <media-play-button class="center-play" slot="centered-chrome"></media-play-button>
       <media-loading-indicator slot="centered-chrome" noautohide></media-loading-indicator>
+      <aside id="player-stats" slot="top-chrome" noautohide hidden aria-labelledby="stats-title">
+        <strong id="stats-title">Stats for nerds</strong>
+        <media-chrome-button id="copy-stats" notooltip>Copy stats</media-chrome-button>
+        <media-chrome-button
+          id="close-stats"
+          notooltip
+          aria-label="Close stats"
+        ></media-chrome-button>
+        <dl></dl>
+      </aside>
       <media-audio-track-menu
         hidden
         noautohide
@@ -49,6 +59,17 @@
         <media-audio-track-menu-button></media-audio-track-menu-button>
         <media-rendition-menu-button></media-rendition-menu-button>
         <media-captions-menu-button></media-captions-menu-button>
+        <media-chrome-button
+          id="stats-button"
+          aria-label="Stats for nerds"
+          aria-controls="player-stats"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 20v-8h4v8zm7 0V4h4v16zm7 0V8h4v12z" />
+          </svg>
+          <span slot="tooltip-content">Stats for nerds</span>
+        </media-chrome-button>
         <media-pip-button></media-pip-button>
         <media-fullscreen-button></media-fullscreen-button>
       </media-control-bar>

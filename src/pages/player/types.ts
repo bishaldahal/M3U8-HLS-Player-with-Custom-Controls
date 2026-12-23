@@ -12,6 +12,19 @@ type HlsConfig = Partial<Record<HlsLoadPolicyName, HlsLoadPolicy>> & {
   maxBufferSize?: number;
 };
 
+interface HlsLevel {
+  videoCodec?: string;
+  audioCodec?: string;
+  bitrate?: number;
+  frameRate?: number;
+}
+
+interface DashRepresentation {
+  codecs: string | null;
+  bandwidth: number;
+  frameRate?: number;
+}
+
 /** Subset of the hls.js / dash.js instance APIs exposed by `<hls-video>` / `<dash-video>`. */
 export interface EngineApi {
   on?(event: string, listener: Listener): void;
@@ -21,6 +34,9 @@ export interface EngineApi {
   attachSource?(url: string): void;
   /** dash.js */
   isDynamic?(): boolean;
+  getCurrentRepresentationForType?(type: 'video' | 'audio'): DashRepresentation | null;
+  getAverageThroughput?(type: 'video'): number;
+  getCurrentLiveLatency?(): number;
   getTargetLiveDelay?(): number;
   getDvrWindow?(): { start?: number; end: number } | null;
   setRepresentationForTypeById?(
@@ -31,7 +47,10 @@ export interface EngineApi {
   updateSettings?(settings: Record<string, unknown>): void;
   latestLevelDetails?: { type?: string | null } | null;
   /** hls.js */
-  readonly levels?: readonly unknown[];
+  readonly levels?: readonly HlsLevel[];
+  readonly currentLevel?: number;
+  readonly bandwidthEstimate?: number;
+  readonly latency?: number;
   readonly loadingEnabled?: boolean;
   loadSource?(url: string): void;
   startLoad?(position?: number): void;
@@ -42,4 +61,5 @@ export interface EngineApi {
 export type StreamVideoElement = HTMLVideoElement & {
   api?: EngineApi;
   nativeEl?: HTMLVideoElement;
+  videoRenditions?: ArrayLike<{ height?: number }> & { selectedIndex: number };
 };
