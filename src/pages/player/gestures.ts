@@ -67,6 +67,8 @@ export function setupPlayerGestures(controller: HTMLElement, speed: PlaybackSpee
   };
   const playbackRateBadge = gestureLayer.querySelector<HTMLElement>('.rate-feedback')!;
 
+  const rateMessage = gestureLayer.querySelector<HTMLElement>('.rate-message')!;
+
   let lastPointerType = 'mouse';
   let pointerStart: { x: number; y: number; id: number } | null = null;
   let speedGesture: 'pull' | 'release' | null = null;
@@ -108,10 +110,13 @@ export function setupPlayerGestures(controller: HTMLElement, speed: PlaybackSpee
     showSeekFeedback(side, totalSeekSeconds);
   };
 
-  function showSpeedFeedback(message: string, readyToRelease = false) {
+  function showSpeedFeedback(
+    message: string,
+    stage: 'pull' | 'release-lock' | 'release-unlock' | 'locked' | 'unlocked',
+  ) {
     clearTimeout(hideSpeedFeedbackTimer);
-    playbackRateBadge.textContent = message;
-    playbackRateBadge.classList.toggle('ready-to-release', readyToRelease);
+    rateMessage.textContent = message;
+    playbackRateBadge.dataset.stage = stage;
     playbackRateBadge.hidden = false;
   }
 
@@ -121,20 +126,23 @@ export function setupPlayerGestures(controller: HTMLElement, speed: PlaybackSpee
     speedGesture = nextGesture;
     const action = readyToRelease ? 'Release' : 'Pull down';
     const operation = speed.locked ? 'unlock' : 'lock';
-    showSpeedFeedback(`${action} to ${operation} 2x speed`, readyToRelease);
+    showSpeedFeedback(
+      `${action} to ${operation} 2x speed`,
+      readyToRelease ? `release-${operation}` : 'pull',
+    );
   }
 
   function confirmSpeedChange() {
     const previousRate = speed.selected;
     if (speed.locked) {
       restoreSelectedPlaybackRate();
-      showSpeedFeedback(`Back to ${previousRate}×`);
+      showSpeedFeedback(`Unlocked · ${previousRate}x`, 'unlocked');
     } else {
       speed.lockPointer();
-      showSpeedFeedback('2x speed locked');
+      showSpeedFeedback('2x speed locked', 'locked');
     }
     hideSpeedFeedbackTimer = setTimeout(() => {
-      playbackRateBadge.hidden = true;
+      if (playbackRateBadge.dataset.stage !== 'space') playbackRateBadge.hidden = true;
     }, SPEED_FEEDBACK_DURATION_MS);
   }
 

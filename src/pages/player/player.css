@@ -95,6 +95,9 @@ media-time-range {
 }
 
 .rate-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   position: absolute;
   top: 16px;
   left: 50%;
@@ -112,12 +115,66 @@ media-time-range {
   pointer-events: none;
 }
 
-.rate-feedback.ready-to-release {
+.rate-feedback:not([data-stage='pull']) {
   background: #fff;
   color: #000;
 }
 
+.rate-feedback:not([data-stage='pull'], [data-stage='space']) .rate-chevrons,
+.rate-feedback:is([data-stage='pull'], [data-stage='space']) .rate-lock {
+  display: none;
+}
+
+.rate-feedback .shackle {
+  transform-origin: 7px 11px;
+}
+
+.rate-feedback:is([data-stage='release-unlock'], [data-stage='unlocked']) .shackle {
+  transform: rotate(-34deg);
+}
+
+.rate-feedback[data-stage='space'] .rate-chevrons {
+  transform-origin: 12px 12px;
+  transform: rotate(-90deg);
+}
+
+@keyframes rate-cascade {
+  0%,
+  65%,
+  100% {
+    opacity: 0.5;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes open-lock {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(-34deg);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .rate-chevrons path {
+    animation: rate-cascade 1s ease-in-out infinite backwards;
+    animation-delay: -300ms;
+  }
+  .rate-chevrons path:nth-child(2) {
+    animation-delay: -100ms;
+  }
+  .rate-chevrons path:last-child {
+    animation-delay: 100ms;
+  }
+  .rate-feedback[data-stage='locked'] .shackle {
+    animation: open-lock 180ms ease-out reverse;
+  }
+  .rate-feedback[data-stage='unlocked'] .shackle {
+    animation: open-lock 180ms ease-out;
+  }
   .rate-feedback {
     transition:
       background-color 120ms ease,

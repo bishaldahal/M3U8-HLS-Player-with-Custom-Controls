@@ -37,7 +37,7 @@ describe('calculateCumulativeSeekSeconds', () => {
   });
 });
 
-describe('hold for 2× playback', () => {
+describe('hold for 2x playback', () => {
   const initialVideo = state.video;
 
   beforeEach(() => {
@@ -62,7 +62,7 @@ describe('hold for 2× playback', () => {
       pause: vi.fn(),
     } as unknown as HTMLVideoElement;
     state.video = video;
-    const playbackRateBadge = { hidden: true, textContent: '', classList: { toggle: vi.fn() } };
+    const playbackRateBadge = { hidden: true, textContent: '', dataset: { stage: '' } };
     const gestureLayer = Object.assign(new EventTarget(), {
       querySelector: () => playbackRateBadge,
     });
@@ -94,7 +94,7 @@ describe('hold for 2× playback', () => {
     };
   }
 
-  it.each([0.5, 1.25, 2, 3])('holds at 2× from %s× until release', (selectedRate) => {
+  it.each([0.5, 1.25, 2, 3])('holds at 2x from %sx until release', (selectedRate) => {
     const { video, pointer, playbackRateBadge } = setupGestureTest();
     video.playbackRate = selectedRate;
     pointer('pointerdown');
@@ -124,12 +124,13 @@ describe('hold for 2× playback', () => {
       expect(playbackRateBadge.textContent).toBe('Pull down to lock 2x speed');
       pointer('pointermove', 148);
       expect(playbackRateBadge.textContent).toBe('Release to lock 2x speed');
-      expect(playbackRateBadge.classList.toggle).toHaveBeenLastCalledWith('ready-to-release', true);
+      expect(playbackRateBadge.dataset.stage).toBe('release-lock');
       pointer('pointerup', 148);
       pointer('click');
       expect(video.playbackRate).toBe(2);
       expect(speed.selected).toBe(1.25);
       expect(playbackRateBadge.textContent).toBe('2x speed locked');
+      expect(playbackRateBadge.dataset.stage).toBe('locked');
       expect(playbackRateBadge.hidden).toBe(false);
       vi.advanceTimersByTime(2000);
       expect(playbackRateBadge.hidden).toBe(true);
@@ -139,13 +140,14 @@ describe('hold for 2× playback', () => {
       expect(playbackRateBadge.textContent).toBe('Pull down to unlock 2x speed');
       pointer('pointermove', 160);
       expect(playbackRateBadge.textContent).toBe('Release to unlock 2x speed');
-      expect(playbackRateBadge.classList.toggle).toHaveBeenLastCalledWith('ready-to-release', true);
+      expect(playbackRateBadge.dataset.stage).toBe('release-unlock');
       expect(video.playbackRate).toBe(2);
       pointer('pointerup', 160);
       pointer('click');
       expect(video.playbackRate).toBe(1.25);
       expect(video.pause).not.toHaveBeenCalled();
-      expect(playbackRateBadge.textContent).toBe('Back to 1.25×');
+      expect(playbackRateBadge.textContent).toBe('Unlocked · 1.25x');
+      expect(playbackRateBadge.dataset.stage).toBe('unlocked');
       expect(playbackRateBadge.hidden).toBe(false);
       vi.advanceTimersByTime(2000);
       expect(playbackRateBadge.hidden).toBe(true);
@@ -162,7 +164,7 @@ describe('hold for 2× playback', () => {
     pointer('pointerdown');
     pointer('pointermove', 160);
     pointer('pointerup', 160);
-    expect(playbackRateBadge.textContent).toBe('Back to 1×');
+    expect(playbackRateBadge.textContent).toBe('Unlocked · 1x');
   });
 
   it('keeps feedback visible during a gesture and cancels stale hide timers', () => {
@@ -189,7 +191,7 @@ describe('hold for 2× playback', () => {
     pointer('pointermove', 190);
     pointer('pointermove', 110);
     expect(playbackRateBadge.textContent).toBe('Pull down to lock 2x speed');
-    expect(playbackRateBadge.classList.toggle).toHaveBeenLastCalledWith('ready-to-release', false);
+    expect(playbackRateBadge.dataset.stage).toBe('pull');
     pointer('pointerup', 110);
     expect(video.playbackRate).toBe(1.25);
     expect(playbackRateBadge.hidden).toBe(true);
