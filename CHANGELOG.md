@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.4.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.3.1...v2.4.0) (2026-12-23)
+
+
+### Features
+
+* **player:** add a sleep timer and optional silence skipping ([704b66b](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/704b66b59232d304042f24bbf081cba442cdcadc))
+* **player:** add playback tools for frame stepping, seeking and repeat ([d75564c](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/d75564cfe44297f7068e4eca54bf6f023ad7e94b))
+* **player:** add video layout controls and PNG frame capture ([3da76a9](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/3da76a9dee9f2dc57471d2814ab3094a49d6bd0b))
+* **player:** animate speed boost and lock feedback ([c1391d8](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/c1391d8f10dbdcdd514ba310a5daf2e2d8234d2c))
+* **player:** cycle video sizing with a customizable V shortcut ([17e28e9](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/17e28e91634d78c6088b522520dff6b24d88e6a6))
+* **player:** hold Space for temporary 2x playback ([d87e56f](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/d87e56fd42b3b8da3a9b35355a33ca273cdf9b96))
+* **player:** set preferred HLS and DASH video quality ([dfd82d4](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/dfd82d40e112dc020d809895fbaced1d217ac044))
+* **player:** show dismissible notifications and playback tool status ([46712f5](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/46712f5a175824f266a501c4dae91fcc829f56cd))
+* **player:** show shortcut hints and active settings in playback tools ([5c0700c](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/5c0700c18aff533945811fbc4f6c1ba9f4fd5e6c))
+
+
+### Bug Fixes
+
+* **player:** improve light theme contrast and playback tool focus states ([63fd3c1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/63fd3c12cd02d39a908bec0ef9580c7291e08940))
+* **player:** keep playback controls usable while tools are open ([fec7e3b](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/fec7e3bbd98eb5908cda2ac4ed5f7ed60796cad7))
+* **storage:** serialize history and settings updates across tabs ([f8ed8a3](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/f8ed8a33809ecda7aff0aa0e238c072e8189589f))
+
 ## [2.3.1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.3.0...v2.3.1) (2026-12-23)
 
 
