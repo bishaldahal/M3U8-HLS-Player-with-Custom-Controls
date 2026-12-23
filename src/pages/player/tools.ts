@@ -103,12 +103,15 @@ function setupFrameSteps(video: StreamVideoElement, settings: PlayerSettings, no
   const stepSize = byId<HTMLInputElement>('frame-step');
   const fps = byId<HTMLInputElement>('frame-fps');
   const error = byId('frame-error');
+  const summary = byId('frame-summary');
   const frameTarget = trackFrames(video);
   let { frameStep, frameRateOverride } = settings;
 
   function showFrameSettings() {
     stepSize.value = String(frameStep);
     fps.value = frameRateOverride ? String(frameRateOverride) : '';
+    const count = frameStep === 1 ? '1 frame' : `${frameStep} frames`;
+    summary.textContent = frameRateOverride ? `${count} · ${frameRateOverride} fps` : count;
   }
 
   function saveFrameSettings() {
@@ -122,6 +125,7 @@ function setupFrameSteps(video: StreamVideoElement, settings: PlayerSettings, no
     error.textContent = '';
     frameStep = stepSize.valueAsNumber;
     frameRateOverride = Number(fps.value);
+    showFrameSettings();
     void saveSettings({ frameStep, frameRateOverride }).catch(() => {
       error.textContent = 'Frame settings apply here but could not be saved.';
     });
@@ -185,6 +189,19 @@ export function setupPlaybackTools(
       dialog.close();
     }
   });
+
+  // Reveal fresh feedback without moving focus or following countdown ticks.
+  const revealFeedback = new MutationObserver((changes) => {
+    if (!dialog.open) return;
+    for (const { target } of changes) {
+      if (!(target instanceof HTMLElement) || !target.textContent) continue;
+      if (target.id === 'silence-status' && target.dataset.kind === 'info') continue;
+      target.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  for (const message of dialog.querySelectorAll('.tool-error, #loop-status, #silence-status')) {
+    revealFeedback.observe(message, { childList: true });
+  }
 
   for (const section of dialog.querySelectorAll('details')) {
     section.ontoggle = () => {

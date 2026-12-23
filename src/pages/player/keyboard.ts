@@ -2,6 +2,7 @@ import {
   NO_REPEAT_ACTIONS,
   buildKeyMap,
   defaultBindings,
+  keyLabel,
   nextPlaybackRate,
   renderShortcuts,
   watchShortcutBindings,
@@ -81,6 +82,11 @@ export function setupKeyboard(
   const pressSpace = setupSpaceBoost(controller, video, speed, actions.togglePlay);
   function applyBindings(bindings: ShortcutBindings) {
     list.replaceChildren(renderShortcuts(bindings));
+    for (const hint of controller.querySelectorAll<HTMLElement>('kbd[data-shortcut]')) {
+      const action = hint.dataset.shortcut as ShortcutAction;
+      const key = bindings[action]?.[0];
+      hint.textContent = key ? keyLabel(key) : '';
+    }
     return buildKeyMap(bindings);
   }
   let keyMap = applyBindings(defaultBindings());

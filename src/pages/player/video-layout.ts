@@ -15,10 +15,16 @@ export function setupLayout(
   const horizontal = dialog.querySelector<HTMLInputElement>('#pan-x')!;
   const vertical = dialog.querySelector<HTMLInputElement>('#pan-y')!;
 
+  const summary = dialog.querySelector<HTMLElement>('#layout-summary')!;
   const cropRow = dialog.querySelector<HTMLElement>('#crop-row')!;
   const panX = dialog.querySelector<HTMLElement>('#pan-x-value')!;
   const panY = dialog.querySelector<HTMLElement>('#pan-y-value')!;
   const zoomValue = dialog.querySelector<HTMLOutputElement>('#zoom-value')!;
+
+  function sizingLabel() {
+    const mode = fit.selectedOptions[0].label;
+    return fit.value === 'crop' ? mode + ' ' + crop.selectedOptions[0].label : mode;
+  }
 
   function update() {
     const angle = Number(rotation.value);
@@ -42,6 +48,10 @@ export function setupLayout(
     video.style.height = mediaHeight + 'px';
     media.style.objectFit = cropping ? 'cover' : fit.value;
     video.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg) scale(${zoom.valueAsNumber / 100})`;
+    const values = [sizingLabel()];
+    if (angle) values.push(angle + '°');
+    if (zoom.value !== '100') values.push(zoom.value + '%');
+    summary.textContent = values.join(' · ');
     zoomValue.value = zoom.value + '%';
     panX.textContent = horizontal.value + '%';
     panY.textContent = vertical.value + '%';
@@ -61,9 +71,7 @@ export function setupLayout(
   return function cycleVideoSizing() {
     fit.selectedIndex = (fit.selectedIndex + 1) % fit.options.length;
     update();
-    const mode = fit.selectedOptions[0].label;
-    const ratio = fit.value === 'crop' ? ' ' + crop.selectedOptions[0].label : '';
-    notify(`Video sizing · ${mode}${ratio}`, 'layout', 'info');
+    notify(`Video sizing · ${sizingLabel()}`, 'layout', 'info');
   };
 }
 
