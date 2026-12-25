@@ -250,8 +250,11 @@ ext.runtime.onInstalled.addListener((details) => {
     void ext.tabs.create({ url: WELCOME_URL });
   } else if (
     details.reason === 'update' &&
+    details.previousVersion &&
     isFeatureUpdate(details.previousVersion, ext.runtime.getManifest().version)
   ) {
-    void ext.tabs.create({ url: WHATS_NEW_URL });
+    const url = new URL(WHATS_NEW_URL);
+    url.searchParams.set('from', details.previousVersion);
+    void ext.tabs.create({ url: url.href });
   }
 });

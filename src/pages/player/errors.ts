@@ -128,15 +128,17 @@ export function isRecoverableEngineError(payload: any): boolean {
 
 export function getMediaErrorMessage(mediaError: MediaError | null | undefined): string {
   if (!mediaError) return 'Unknown media error';
+  // Browsers often name the track that failed, such as "Failed to send audio packet for decoding".
+  const details = mediaError.message ? `\n\nBrowser details: ${mediaError.message}` : '';
   switch (mediaError.code) {
     case 1:
       return 'Playback aborted by the browser';
     case 2:
       return 'Network error while loading the stream';
     case 3:
-      return 'Media decoding error';
+      return 'Media decoding error' + details;
     case 4:
-      return 'Stream format is not supported';
+      return 'Stream format is not supported' + details;
     default:
       return mediaError.message || 'Unknown media error';
   }
