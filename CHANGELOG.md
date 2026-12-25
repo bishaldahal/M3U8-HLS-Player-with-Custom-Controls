@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.4.1...v2.4.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **player:** reconnect automatically when a stream drops ([8d2d93d](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/8d2d93d9c2f57c23a1374827e4a61adfde1de06a))
+
 ## [2.4.1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.4.0...v2.4.1) (2026-12-25)
 
 
