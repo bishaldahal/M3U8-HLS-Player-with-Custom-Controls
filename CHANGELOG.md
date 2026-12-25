@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.4.0...v2.4.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **background:** open updates in the background and ask why on removal ([a163fa4](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/a163fa4111986b0be5a4610234374f720229329a))
+* show browser error details and link release notes to the old version ([#69](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/issues/69)) ([208e3d1](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/commit/208e3d17fbd23d40d0fac67c7d9168759005c682))
+
 ## [2.4.0](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/compare/v2.3.1...v2.4.0) (2026-12-23)
 
 
