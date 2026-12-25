@@ -65,24 +65,34 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 
 If the same video has several links, [compare the master playlist and a single resolution](https://extension.bishalbabudahal.com.np/guides/how-to-choose-the-right-m3u8-link) to see which one offers audio tracks and a quality menu.
 
-The demo, screenshots and tutorial video use the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The demo and screenshots use the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
-The promo video uses edited clips from [WING IT!](https://studio.blender.org/projects/wing-it/), © Blender Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The promo and tutorial videos use edited clips from [WING IT!](https://studio.blender.org/projects/wing-it/), © Blender Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Player tutorial
 
-**[Download the video tutorial for playback controls and settings](docs/media/player-walkthrough.mp4?raw=true)** · 2:56 · MP4 · 9 MB · Music and on-screen instructions · Works muted
+<p align="center">
+  <a href="docs/media/tutorial.mp4"><img src="docs/media/tutorial.jpg" width="720" alt="How to use the player: watch the narrated tutorial"></a>
+</p>
 
-Try it with the [demo stream](#how-to-play-an-m3u8-or-mpd-link-in-your-browser). Hold `Space` for 2x speed, [check the actual resolution](#stats-for-nerds) at **0:33**, then [loop two seconds](docs/screenshots.md#follow-the-loop-example) at **1:32**. [Browse all 13 chapters](docs/screenshots.md#step-by-step-guide).
+<p align="center">
+  <a href="docs/media/tutorial.mp4"><strong>▶ Watch the tutorial</strong></a> · 1:22 · Narrated, with on-screen instructions
+</p>
 
-| Start | In the full video                                                                                                                                                                                              |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00  | [Open a stream](docs/screenshots.md#open-a-stream) and use the [player controls](docs/screenshots.md#player-controls)                                                                                          |
-| 0:23  | [Choose video quality](docs/screenshots.md#video-quality) or save a preferred resolution                                                                                                                       |
-| 0:33  | [Open Stats for nerds](docs/screenshots.md#stats-for-nerds) to check resolution, buffer and dropped frames                                                                                                     |
-| 0:44  | [Speed and gestures](docs/screenshots.md#speed-and-gestures), [shortcuts](docs/screenshots.md#keyboard-shortcuts), [history](docs/screenshots.md#watch-history) and [subtitles](docs/screenshots.md#subtitles) |
-| 1:32  | [Loop a scene or set a timer](docs/screenshots.md#playback-tools), [adjust the picture](docs/screenshots.md#video-layout) and [save a frame](docs/screenshots.md#advanced-playback)                            |
-| 2:23  | [Set playback defaults](docs/screenshots.md#settings), then [configure detection, headers and Widevine](docs/screenshots.md#advanced-setup)                                                                    |
+| Start | Step                                                                           |
+| ----- | ------------------------------------------------------------------------------ |
+| 0:03  | [Open a video](docs/screenshots.md#open-a-stream) from a page                  |
+| 0:13  | [Paste a link](docs/screenshots.md#open-a-stream)                              |
+| 0:18  | [Pause and skip](docs/screenshots.md#player-controls)                          |
+| 0:24  | [Change the speed](docs/screenshots.md#speed-and-gestures)                     |
+| 0:32  | [Pick the quality](docs/screenshots.md#video-quality)                          |
+| 0:36  | [Loop a scene](docs/screenshots.md#playback-tools)                             |
+| 0:46  | [Go frame by frame and save a picture](docs/screenshots.md#advanced-playback)  |
+| 0:54  | [Keep the video on top or go full screen](docs/screenshots.md#player-controls) |
+| 1:02  | [Set your own keys](docs/screenshots.md#keyboard-shortcuts)                    |
+| 1:11  | [Pick up where you left off](docs/screenshots.md#watch-history)                |
+
+Try it with the [demo stream](#how-to-play-an-m3u8-or-mpd-link-in-your-browser). For subtitles, picture adjustments, settings and more, see the [full guide with screenshots](docs/screenshots.md#step-by-step-guide).
 
 ## Supported video formats
 

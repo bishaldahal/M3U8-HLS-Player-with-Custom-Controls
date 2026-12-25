@@ -1,30 +1,30 @@
 # Player tutorial and screenshots
 
-[← Back to the README](../README.md) · [Try the demo stream](../README.md#how-to-play-an-m3u8-or-mpd-link-in-your-browser) · [Preview the tour](../README.md#player-tutorial)
+[← Back to the README](../README.md) · [Try the demo stream](../README.md#how-to-play-an-m3u8-or-mpd-link-in-your-browser) · [Tutorial steps](../README.md#player-tutorial)
 
-**[Download the full player and settings tour](media/player-walkthrough.mp4?raw=true)** · 2:56 · MP4 · 9 MB · Music and on-screen instructions · Works muted
+**[▶ Watch the tutorial](media/tutorial.mp4)** · 1:22 · Narrated, with on-screen instructions
 
 ## Step-by-step guide
 
-Choose a chapter in your video player or use the times below. Select a topic to jump to the corresponding screenshots.
+Select a topic to jump to its screenshots.
 
-| Start | Chapter                                   | Follow along                                                        |
-| ----- | ----------------------------------------- | ------------------------------------------------------------------- |
-| 0:00  | [Open a stream](#open-a-stream)           | Try 2x speed, then choose a detected video or paste a link at 0:05. |
-| 0:12  | [Player controls](#player-controls)       | Seek, mute, use Picture-in-Picture or go fullscreen.                |
-| 0:23  | [Video quality](#video-quality)           | Switch quality and save a preferred resolution.                     |
-| 0:33  | [Stats for nerds](#stats-for-nerds)       | Check the actual resolution, buffer and dropped frames.             |
-| 0:44  | [Speed and gestures](#speed-and-gestures) | Hold Space for 2x, lock the speed or double-tap to seek.            |
-| 0:59  | [Keyboard shortcuts](#keyboard-shortcuts) | Find a key and add a second shortcut.                               |
-| 1:09  | [Watch history](#watch-history)           | Search, pin, rename, resume or delete a video.                      |
-| 1:22  | [Subtitles](#subtitles)                   | Set caption defaults, then preview the styling.                     |
-| 1:32  | [Playback tools](#playback-tools)         | Jump to a time, repeat a scene or set a timer.                      |
-| 1:58  | [Video layout](#video-layout)             | Resize, rotate, crop, zoom and pan.                                 |
-| 2:07  | [Advanced playback](#advanced-playback)   | Step through frames, save a PNG and skip silence.                   |
-| 2:23  | [Settings](#settings)                     | Choose volume, speed, live buffering, theme and privacy.            |
-| 2:37  | [Advanced setup](#advanced-setup)         | Review detection, site headers and Widevine settings.               |
+| Topic                                     | Follow along                                                |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| [Open a stream](#open-a-stream)           | Try 2x speed, then choose a detected video or paste a link. |
+| [Player controls](#player-controls)       | Seek, mute, use Picture-in-Picture or go fullscreen.        |
+| [Video quality](#video-quality)           | Switch quality and save a preferred resolution.             |
+| [Stats for nerds](#stats-for-nerds)       | Check the actual resolution, buffer and dropped frames.     |
+| [Speed and gestures](#speed-and-gestures) | Hold Space for 2x, lock the speed or double-tap to seek.    |
+| [Keyboard shortcuts](#keyboard-shortcuts) | Find a key and add a second shortcut.                       |
+| [Watch history](#watch-history)           | Search, pin, rename, resume or delete a video.              |
+| [Subtitles](#subtitles)                   | Set caption defaults, then preview the styling.             |
+| [Playback tools](#playback-tools)         | Jump to a time, repeat a scene or set a timer.              |
+| [Video layout](#video-layout)             | Resize, rotate, crop, zoom and pan.                         |
+| [Advanced playback](#advanced-playback)   | Step through frames, save a PNG and skip silence.           |
+| [Settings](#settings)                     | Choose volume, speed, live buffering, theme and privacy.    |
+| [Advanced setup](#advanced-setup)         | Review detection, site headers and Widevine settings.       |
 
-The tour uses the built extension pages in Edge Guest with sample detection and history data. The mobile screenshots use touch emulation. Select a screenshot to open it at full resolution.
+The screenshots use the built extension pages in Edge Guest with sample detection and history data. The mobile screenshots use touch emulation. Select a screenshot to open it at full resolution.
 
 ## Open a stream
 
@@ -133,15 +133,15 @@ The gold outline marks the next control. Watch the clock jump back to 01:30 each
 
 ### Follow the loop example
 
-Open the [Big Buck Bunny demo](../README.md#how-to-play-an-m3u8-or-mpd-link-in-your-browser) and pause it. These times refer to the full tour.
+Open the [Big Buck Bunny demo](../README.md#how-to-play-an-m3u8-or-mpd-link-in-your-browser) and pause it.
 
-| Tutorial | Action                                                             | What to look for                                                            |
-| -------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| 1:32     | Press `g`, enter `01:30` and select **Go**.                        | The player jumps to 1 minute, 30 seconds into the movie.                    |
-| 1:36     | Click the wrench or press `t`.                                     | [Playback tools](#playback-tools) opens beside the video.                   |
-| 1:38     | Click **Set A** or press `[`.                                      | The first marker appears on the timeline.                                   |
-| 1:40     | Press Play. About two seconds later, click **Set B** or press `]`. | The scene starts again at A. Watch it repeat without touching the controls. |
-| 1:48     | Pause on a frame you like and click **Clear**.                     | Both loop markers disappear. The video stays paused.                        |
+| Step | Action                                                             | What to look for                                                            |
+| ---- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| 1    | Press `g`, enter `01:30` and select **Go**.                        | The player jumps to 1 minute, 30 seconds into the movie.                    |
+| 2    | Click the wrench or press `t`.                                     | [Playback tools](#playback-tools) opens beside the video.                   |
+| 3    | Click **Set A** or press `[`.                                      | The first marker appears on the timeline.                                   |
+| 4    | Press Play. About two seconds later, click **Set B** or press `]`. | The scene starts again at A. Watch it repeat without touching the controls. |
+| 5    | Pause on a frame you like and click **Clear**.                     | Both loop markers disappear. The video stays paused.                        |
 
 ## Video layout
 
@@ -153,7 +153,7 @@ Press `v` to cycle through Fit, Fill, Stretch, Crop and Original. Open **Video l
 
 [![Frame stepping set to three frames per press with automatic FPS detection](screenshots/frame-stepping.webp)](screenshots/frame-stepping.webp?raw=true)
 
-Pause and open **Frame stepping**. Set **Frames per press** to 1 for fine adjustments. Press `,` to go back or `.` to move forward. At **2:14** in the tour, **Save frame** downloads a PNG when the browser permits capture.
+Pause and open **Frame stepping**. Set **Frames per press** to 1 for fine adjustments. Press `,` to go back or `.` to move forward. **Save frame** downloads a PNG when the browser permits capture.
 
 [![Frame stepping with a manual override of 24 FPS](screenshots/customfps.jpg)](screenshots/customfps.jpg?raw=true)
 
@@ -187,6 +187,8 @@ This example shows the setup form for an encrypted DASH stream. The Mux demo pla
 
 ---
 
-The screenshots and recordings show the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The walkthrough adds close-ups, on-screen instructions, original music and sound cues. It omits the movie’s audio.
+The screenshots show the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The tutorial video uses edited clips from [WING IT!](https://studio.blender.org/projects/wing-it/), © Blender Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It has its own narration, music and sound effects, without the film’s audio.
 
 [Back to top](#player-tutorial-and-screenshots) · [Back to the README](../README.md)
