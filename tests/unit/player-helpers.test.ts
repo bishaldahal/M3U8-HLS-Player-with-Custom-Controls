@@ -14,6 +14,7 @@ import { nextPlaybackRate } from '../../src/lib/shortcuts';
 import {
   buildNetworkFailureMessage,
   createPlaybackErrorTracker,
+  getHlsErrorMessage,
   failureHint,
   getMediaErrorMessage,
   isRecoverableEngineError,
@@ -370,5 +371,23 @@ describe('rewriteImports', () => {
   it('does not rewrite similarly-named packages', () => {
     const src = 'import x from"/npm/hls-video-element@1.5.10/+esm"';
     expect(rewriteImports(src)).toBe('import x from"/vendor/hls-video-element.js"');
+  });
+});
+
+describe('HLS request failures', () => {
+  const url = 'https://cdn.example.com/a.ts';
+
+  it('explains a refused request', () => {
+    const text = getHlsErrorMessage(
+      { type: 'networkError', details: 'fragLoadError', frag: { url }, response: { code: 403 } },
+      'https://example.com/v.m3u8',
+    );
+    expect(text).toContain(`Request: ${url}`);
+    expect(text).toContain('cdn.example.com refused the request');
+  });
+
+  it('does not blame the network for a parsing error', () => {
+    const error = { type: 'networkError', details: 'manifestParsingError' };
+    expect(getHlsErrorMessage(error, url)).not.toContain('What to try');
   });
 });

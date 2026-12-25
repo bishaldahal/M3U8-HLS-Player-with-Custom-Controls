@@ -186,6 +186,81 @@ media-time-range {
   display: none;
 }
 
+/* Takes the place of the centered loading indicator. */
+#connection-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(440px, 100% - 32px);
+  padding: 24px 32px;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 80%);
+  color: #fff;
+  font:
+    600 20px/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+#connection-status[hidden] {
+  display: none;
+}
+
+media-controller:has(#connection-status:not([hidden])) media-loading-indicator {
+  visibility: hidden;
+}
+
+#connection-status::before {
+  content: '';
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 4px solid rgb(255 255 255 / 30%);
+  border-top-color: #fff;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #connection-status::before {
+    animation: connection-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes connection-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Touch layouts have no other play button, so keep the centered one clear. */
+@media (pointer: coarse) {
+  #connection-status {
+    top: auto;
+    bottom: calc(50% + 48px);
+    transform: translateX(-50%);
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    font-size: 17px;
+  }
+
+  #connection-status::before {
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
+  }
+}
+
 .center-play {
   display: none;
 }

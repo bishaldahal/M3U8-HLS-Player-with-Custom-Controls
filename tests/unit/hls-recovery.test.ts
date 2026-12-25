@@ -26,10 +26,12 @@ function setup() {
     duration: 120,
   });
   const showError = vi.fn();
-  const handleError = createHlsErrorHandler(
+  const onReconnect = vi.fn();
+  const { handleError, isRecovering } = createHlsErrorHandler(
     video as unknown as StreamVideoElement,
     'playlist.m3u8',
     showError,
+    onReconnect,
   );
 
   function playTo(seconds: number) {
@@ -37,7 +39,7 @@ function setup() {
     video.dispatchEvent(new Event('timeupdate'));
   }
 
-  return { video, api, handleError, showError, policy, playTo };
+  return { video, api, handleError, isRecovering, showError, onReconnect, policy, playTo };
 }
 
 it('resumes the existing loader once for duplicate errors and reports a failed retry', () => {
@@ -174,4 +176,83 @@ it.each([
   expect(showError).toHaveBeenCalledExactlyOnceWith(error);
   expect(api.startLoad).not.toHaveBeenCalled();
   expect(api.recoverMediaError).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['a server error before playback', { ...networkError, response: { code: 503 } }, false],
+  ['a dropped connection after playback', networkError, true],
+])('reconnects with increasing delays for %s', (_name, error, hasPlayed) => {
+  const { video, api, handleError, isRecovering, showError, onReconnect, policy } = setup();
+  if (hasPlayed) video.dispatchEvent(new Event('playing'));
+
+  for (const [index, delay] of [1000, 2000, 4000, 8000, 16000].entries()) {
+    handleError(error);
+    expect(onReconnect).toHaveBeenLastCalledWith(index + 1, 5);
+    vi.advanceTimersByTime(delay - 1);
+    expect(api.startLoad).toHaveBeenCalledTimes(index);
+    vi.advanceTimersByTime(1);
+    expect(api.startLoad).toHaveBeenCalledTimes(index + 1);
+    expect(isRecovering()).toBe(true);
+  }
+  expect(showError).not.toHaveBeenCalled();
+
+  handleError(error);
+  expect(showError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(isRecovering()).toBe(false);
+  expect(api.config.fragLoadPolicy).toBe(policy);
+  expect(api.listenerCount('hlsFragLoaded')).toBe(0);
+});
+
+it('starts a fresh set of attempts after a successful reconnect', () => {
+  const { video, api, handleError, isRecovering, onReconnect, playTo } = setup();
+  video.dispatchEvent(new Event('playing'));
+  handleError(networkError);
+  vi.runAllTimers();
+  handleError(networkError);
+  vi.runAllTimers();
+  api.emit('hlsFragLoaded');
+  playTo(42);
+  expect(isRecovering()).toBe(false);
+
+  handleError(networkError);
+  expect(onReconnect).toHaveBeenLastCalledWith(1, 5);
+});
+
+it('keeps the retry when buffered video plays while the loader is stopped', () => {
+  const { video, api, handleError } = setup();
+  api.loadingEnabled = false;
+  handleError(networkError);
+  video.dispatchEvent(new Event('playing'));
+  vi.runAllTimers();
+  expect(api.startLoad).toHaveBeenCalledOnce();
+});
+
+it('stops reporting a recovery once the retried request succeeds', () => {
+  const { api, handleError, isRecovering } = setup();
+  api.levels = [];
+  handleError({ ...networkError, response: { code: 503 } });
+  vi.runAllTimers();
+  expect(isRecovering()).toBe(true);
+  // Later segment failures must still reach the startup timeout.
+  api.emit('hlsManifestLoaded');
+  expect(isRecovering()).toBe(false);
+});
+
+it.each([
+  ['three times after playback', true, 3],
+  ['once if the stream never played', false, 1],
+])('retries a missing file %s', (_name, hasPlayed, limit) => {
+  const { video, api, handleError, showError, onReconnect } = setup();
+  const error = { ...networkError, response: { code: 404 } };
+  if (hasPlayed) video.dispatchEvent(new Event('playing'));
+
+  for (let attempt = 1; attempt <= limit; attempt += 1) {
+    handleError(error);
+    expect(onReconnect).toHaveBeenLastCalledWith(attempt, limit);
+    vi.runAllTimers();
+  }
+  expect(showError).not.toHaveBeenCalled();
+  handleError(error);
+  expect(showError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(api.startLoad).toHaveBeenCalledTimes(limit);
 });
