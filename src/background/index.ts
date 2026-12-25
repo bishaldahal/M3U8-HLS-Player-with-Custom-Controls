@@ -16,6 +16,7 @@ import { findDetected, getDetected, startStreamDetection } from './detect';
 
 const WELCOME_URL = 'https://extension.bishalbabudahal.com.np/docs';
 const WHATS_NEW_URL = 'https://extension.bishalbabudahal.com.np/#whats-new';
+const UNINSTALL_URL = 'https://extension.bishalbabudahal.com.np/uninstalled';
 
 interface PlayMessage {
   command?: string;
@@ -247,7 +248,9 @@ ext.storage.onChanged.addListener((changes, areaName) => {
 ext.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
     void startReviewWaitingPeriod().catch(console.error);
-    void ext.tabs.create({ url: WELCOME_URL });
+    const url = new URL(WELCOME_URL);
+    url.searchParams.set('installed', ext.runtime.getManifest().version);
+    void ext.tabs.create({ url: url.href });
   } else if (
     details.reason === 'update' &&
     details.previousVersion &&
@@ -255,6 +258,17 @@ ext.runtime.onInstalled.addListener((details) => {
   ) {
     const url = new URL(WHATS_NEW_URL);
     url.searchParams.set('from', details.previousVersion);
-    void ext.tabs.create({ url: url.href });
+    // Updates arrive on their own, so never take over the tab someone is using.
+    void ext.tabs.create({ url: url.href, active: false });
   }
 });
+
+/** Asks why the extension was removed. The address holds only the version. */
+async function setUninstallPage(): Promise<void> {
+  const url = new URL(UNINSTALL_URL);
+  url.searchParams.set('v', ext.runtime.getManifest().version);
+  await ext.runtime.setUninstallURL(url.href);
+}
+
+// Firefox forgets the address when it restarts, so set it each time the background starts.
+setUninstallPage().catch((error) => console.error('Failed to set the uninstall page:', error));
