@@ -159,6 +159,27 @@
 
           <div class="card-body divided" id="playback-settings-content">
             <div class="setting-group">
+              <label for="open-stream-links" class="setting-label"
+                >Open stream links in the player</label
+              >
+              <div class="setting-control">
+                <label class="toggle-switch">
+                  <input
+                    type="checkbox"
+                    id="open-stream-links"
+                    aria-label="Open stream links in the player"
+                    aria-describedby="open-stream-links-hint"
+                  />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <span class="setting-hint" id="open-stream-links-hint"
+                >Applies to .m3u8 and .mpd links and addresses. When off, your browser handles them.
+                You can still paste a link into the popup.</span
+              >
+            </div>
+
+            <div class="setting-group">
               <label for="volume" class="setting-label">Volume</label>
               <div class="setting-control">
                 <input

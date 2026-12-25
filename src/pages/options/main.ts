@@ -56,6 +56,7 @@ const dom = {
   privateHistoryToggle: byId<HTMLInputElement>('save-private-history'),
   liveBufferMinutes: byId<HTMLInputElement>('live-buffer-minutes'),
   autoSiteHeaders: byId<HTMLInputElement>('auto-site-headers'),
+  openStreamLinks: byId<HTMLInputElement>('open-stream-links'),
   detectStreams: byId<HTMLInputElement>('detect-streams'),
   inspectHlsPlaylists: byId<HTMLInputElement>('inspect-hls-playlists'),
   siteHeadersList: byId<HTMLElement>('site-headers-list'),
@@ -141,6 +142,7 @@ function autoSave(): void {
         saveHistoryInIncognito: dom.privateHistoryToggle.checked,
         liveBufferWhilePausedMinutes: readLiveBufferMinutes(),
         rememberLinkSiteHeaders: dom.autoSiteHeaders.checked,
+        openStreamLinks: dom.openStreamLinks.checked,
         detectStreams: dom.detectStreams.checked,
         inspectHlsPlaylists: dom.inspectHlsPlaylists.checked,
         subtitleSettings: readSubtitleSettings(),
@@ -212,6 +214,7 @@ async function populateSettings(): Promise<void> {
     dom.saveHistoryToggle.checked = settings.saveHistory;
     dom.privateHistoryToggle.checked = settings.saveHistoryInIncognito;
     dom.autoSiteHeaders.checked = settings.rememberLinkSiteHeaders;
+    dom.openStreamLinks.checked = settings.openStreamLinks;
     dom.detectStreams.checked = settings.detectStreams;
     dom.inspectHlsPlaylists.checked = settings.inspectHlsPlaylists;
 
@@ -633,6 +636,7 @@ async function init(): Promise<void> {
   bindSubtitleControls();
   dom.saveHistoryToggle.addEventListener('change', autoSave);
   dom.privateHistoryToggle.addEventListener('change', autoSave);
+  dom.openStreamLinks.addEventListener('change', autoSave);
   dom.detectStreams.addEventListener('change', autoSave);
   dom.inspectHlsPlaylists.addEventListener('change', autoSave);
   dom.autoSiteHeaders.addEventListener('change', () => {

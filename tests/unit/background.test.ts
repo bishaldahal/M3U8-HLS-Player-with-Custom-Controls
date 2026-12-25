@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => {
       saveHistory: true,
       saveHistoryInIncognito: false,
       detectStreams: true,
+      openStreamLinks: true,
       inspectHlsPlaylists: false,
       rememberLinkSiteHeaders: false,
     },
@@ -41,6 +42,12 @@ const mocks = vi.hoisted(() => {
         setBadgeTextColor: vi.fn(async () => {}),
         setBadgeBackgroundColor: vi.fn(async () => {}),
       },
+      declarativeNetRequest: {
+        getDynamicRules: vi.fn(async () => []),
+        getSessionRules: vi.fn(async () => []),
+        updateDynamicRules: vi.fn(async (_: { addRules?: { id: number }[] }) => {}),
+        updateSessionRules: vi.fn(async () => {}),
+      },
       webRequest: { onBeforeSendHeaders: event() },
       webNavigation: { onCommitted: event(), onBeforeNavigate: event() },
       tabs: {
@@ -68,6 +75,7 @@ beforeEach(async () => {
   mocks.settings.saveHistory = true;
   mocks.settings.saveHistoryInIncognito = false;
   mocks.settings.detectStreams = true;
+  mocks.settings.openStreamLinks = true;
   mocks.settings.inspectHlsPlaylists = false;
   mocks.ext.extension.inIncognitoContext = false;
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
@@ -248,6 +256,47 @@ it('opens the quick start with the version after installation', () => {
   onInstalled({ reason: 'install' });
   expect(mocks.ext.tabs.create).toHaveBeenCalledExactlyOnceWith({
     url: 'https://extension.bishalbabudahal.com.np/docs?installed=2.2.0',
+  });
+});
+
+describe('opening stream links', () => {
+  const { updateDynamicRules } = mocks.ext.declarativeNetRequest;
+  const redirectRule = expect.objectContaining({ id: 1 });
+
+  it('turns the redirect off and on with the setting', async () => {
+    const [onChanged] = mocks.ext.storage.onChanged.addListener.mock.calls.at(-1)!;
+    const expectRedirect = (addRules: unknown[]) =>
+      vi.waitFor(() =>
+        expect(updateDynamicRules).toHaveBeenCalledWith({ removeRuleIds: [1], addRules }),
+      );
+    await expectRedirect([redirectRule]);
+
+    for (const enabled of [false, true]) {
+      updateDynamicRules.mockClear();
+      mocks.settings.openStreamLinks = enabled;
+      onChanged({ playerSettings: {} }, 'local');
+      await expectRedirect(enabled ? [redirectRule] : []);
+    }
+  });
+
+  it('follows the setting when redirect rules are unavailable', async () => {
+    vi.resetModules();
+    updateDynamicRules.mockRejectedValueOnce(new Error('No rules'));
+    await import('../../src/background/index');
+    const { addListener } = mocks.ext.webNavigation.onBeforeNavigate;
+    await vi.waitFor(() => expect(addListener).toHaveBeenCalledOnce());
+    const [onBeforeNavigate] = addListener.mock.calls[0];
+    const navigation = { frameId: 0, tabId: 5, url: 'https://video.test/a.m3u8' };
+
+    mocks.settings.openStreamLinks = false;
+    await onBeforeNavigate(navigation);
+    expect(mocks.ext.tabs.update).not.toHaveBeenCalled();
+
+    mocks.settings.openStreamLinks = true;
+    await onBeforeNavigate(navigation);
+    expect(mocks.ext.tabs.update).toHaveBeenCalledExactlyOnceWith(5, {
+      url: 'chrome-extension://test/player.html#https://video.test/a.m3u8',
+    });
   });
 });
 

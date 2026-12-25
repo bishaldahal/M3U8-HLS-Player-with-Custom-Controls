@@ -247,7 +247,8 @@ a {
     font-size: 16px;
   }
   .speed-presets,
-  #live-buffer-hint {
+  #live-buffer-hint,
+  #open-stream-links-hint {
     grid-column: 2;
   }
 }

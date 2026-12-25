@@ -55,7 +55,7 @@ Only have the webpage address? [Find the video URL on the page](https://extensio
 
 ### How to play an M3U8 or MPD link in your browser
 
-Paste the HLS playlist URL (`.m3u8`) or MPEG-DASH manifest URL (`.mpd`) into the address bar and press `Enter`. The extension opens the player automatically.
+Paste the HLS playlist URL (`.m3u8`) or MPEG-DASH manifest URL (`.mpd`) into the address bar and press `Enter`. The extension opens the player automatically. To stop this, turn off **Settings → Playback → Open stream links in the player**.
 
 You can also open the extension from the toolbar, paste a URL and select **Play**. Try this sample HLS stream.
 

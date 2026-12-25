@@ -185,39 +185,38 @@ ext.runtime.onMessage.addListener((message: PlayMessage, sender, sendResponse) =
   }
 });
 
-const MANIFEST_REDIRECT_RULE_ID = 1;
+const MANIFEST_REDIRECT_RULE: chrome.declarativeNetRequest.Rule = {
+  id: 1,
+  priority: 1,
+  action: {
+    type: 'redirect' as chrome.declarativeNetRequest.RuleActionType,
+    redirect: { regexSubstitution: `${playerUrlFor('')}\\0` },
+  },
+  condition: {
+    regexFilter: '^https?://[^?#]*\\.(?:m3u8|mpd)(?:\\?.*)?$',
+    isUrlFilterCaseSensitive: false,
+    resourceTypes: ['main_frame' as chrome.declarativeNetRequest.ResourceType],
+  },
+};
 
 /**
  * Redirect top-level manifest navigations (address bar, site scripts) before the request is sent;
  * reacting in webNavigation is too late and the browser also downloads the file.
  */
-async function registerManifestRedirect(): Promise<void> {
+async function syncManifestRedirect(): Promise<void> {
+  const { openStreamLinks } = await loadSettings();
   await ext.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: [MANIFEST_REDIRECT_RULE_ID],
-    addRules: [
-      {
-        id: MANIFEST_REDIRECT_RULE_ID,
-        priority: 1,
-        action: {
-          type: 'redirect' as chrome.declarativeNetRequest.RuleActionType,
-          redirect: { regexSubstitution: `${playerUrlFor('')}\\0` },
-        },
-        condition: {
-          regexFilter: '^https?://[^?#]*\\.(?:m3u8|mpd)(?:\\?.*)?$',
-          isUrlFilterCaseSensitive: false,
-          resourceTypes: ['main_frame' as chrome.declarativeNetRequest.ResourceType],
-        },
-      },
-    ],
+    removeRuleIds: [MANIFEST_REDIRECT_RULE.id],
+    addRules: openStreamLinks ? [MANIFEST_REDIRECT_RULE] : [],
   });
 }
 
 function redirectViaWebNavigation(): void {
   ext.webNavigation.onBeforeNavigate.addListener(
-    (details) => {
-      if (details.frameId === 0 && detectStreamType(details.url)) {
-        void ext.tabs.update(details.tabId, { url: playerUrlFor(details.url) });
-      }
+    async (details) => {
+      if (details.frameId !== 0 || !detectStreamType(details.url)) return;
+      const { openStreamLinks } = await loadSettings();
+      if (openStreamLinks) await ext.tabs.update(details.tabId, { url: playerUrlFor(details.url) });
     },
     { url: [{ urlMatches: '.*\\.(m3u8|mpd).*' }] },
   );
@@ -225,7 +224,7 @@ function redirectViaWebNavigation(): void {
 
 // Missing when the browser lacks DNR or the permission was not granted.
 if (hasDnr()) {
-  registerManifestRedirect().catch((error) => {
+  syncManifestRedirect().catch((error) => {
     console.error('Manifest redirect rule failed; falling back to webNavigation:', error);
     redirectViaWebNavigation();
   });
@@ -240,8 +239,12 @@ if (hasDnr()) {
 
 void syncHeaderRules();
 ext.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'local' && (changes[SITE_HEADERS_KEY] || changes[SETTINGS_KEY])) {
-    void syncHeaderRules();
+  if (areaName !== 'local') return;
+  if (changes[SITE_HEADERS_KEY] || changes[SETTINGS_KEY]) void syncHeaderRules();
+  if (changes[SETTINGS_KEY] && hasDnr()) {
+    syncManifestRedirect().catch((error) =>
+      console.error('Failed to update the manifest redirect rule:', error),
+    );
   }
 });
 
