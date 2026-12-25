@@ -1,4 +1,5 @@
 import { safeUrlParse } from '../../lib/stream';
+import type { HlsError } from './types';
 
 export interface NetworkErrorEvent {
   url: string;
@@ -118,6 +119,19 @@ export function buildNetworkFailureMessage(streamLabel: string, sourceHost: stri
         (responseText ? `\n\n${responseText}` : ''),
     };
   };
+}
+
+/** Text for an hls.js error, with advice when a request failed. */
+export function getHlsErrorMessage(error: unknown, sourceUrl: string): string {
+  const message = normalizeErrorMessage(error);
+  const { details = '', url, response, frag } = (error ?? {}) as HlsError;
+  const isFailedRequest = /Load(Error|TimeOut)$/.test(details);
+  if (!isFailedRequest) return message;
+
+  const requestUrl = url || frag?.url || sourceUrl;
+  const hint = failureHint(response?.code ?? 0, safeUrlParse(requestUrl)?.hostname ?? 'the server');
+  const advice = hint ? `\n\nWhat to try: ${hint}` : '';
+  return `${message}\n\nRequest: ${requestUrl}${advice}`;
 }
 
 /** hls.js marks recoverable errors with `fatal: false`; it retries/recovers those itself. */

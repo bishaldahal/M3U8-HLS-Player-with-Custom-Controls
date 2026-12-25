@@ -187,7 +187,7 @@ An HLS playlist tells the player where to fetch the video segments. If your brow
 <details>
 <summary><strong>What should I do if I see “HLS Playback Error”?</strong></summary>
 
-A temporary network or decoding error can interrupt playback. For eligible failures, the player waits one second and retries once per interruption. If the error persists, reopen the stream from the original page to get a fresh URL. If playback still fails, [check the HLS error and buffer graph](https://extension.bishalbabudahal.com.np/guides/fix-video-buffering-and-hls-errors) and include the error details when [reporting the issue](SUPPORT.md).
+A temporary network or decoding error can interrupt playback. For eligible failures, the player shows a reconnecting message and retries up to five times over about 30 seconds, or three times if the server reports a missing file (404). If the error persists, reopen the stream from the original page to get a fresh URL. If playback still fails, [check the HLS error and buffer graph](https://extension.bishalbabudahal.com.np/guides/fix-video-buffering-and-hls-errors) and include the error details when [reporting the issue](SUPPORT.md).
 
 </details>
 

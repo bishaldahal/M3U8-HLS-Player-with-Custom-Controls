@@ -1,8 +1,10 @@
 import { isManifestType, safeUrlParse, type MediaType } from '../../lib/stream';
+import { createConnectionStatus } from './connection-status';
 import {
   buildNetworkFailureMessage,
   clearPlaybackErrorUI,
   createPlaybackErrorTracker,
+  getHlsErrorMessage,
   getMediaErrorMessage,
   isPlaybackErrorUIVisible,
   isRecoverableEngineError,
@@ -13,7 +15,7 @@ import {
 import { createHlsErrorHandler } from './hls-recovery';
 import { resolveLiveResumePosition, getMergedLivePlaybackRanges } from './live-timeline';
 import { isLive, state } from './state';
-import type { EngineApi, StreamVideoElement } from './types';
+import type { EngineApi, HlsError, StreamVideoElement } from './types';
 
 const STARTUP_TIMEOUT_MS = 10_000;
 const MONITOR_INTERVAL_MS = 3000;
@@ -24,6 +26,8 @@ export async function waitForMediaApi(
   timeoutMs = 6000,
 ): Promise<EngineApi> {
   const start = Date.now();
+  // The engine appears right after `src` is set. Check then, before its first request can fail.
+  if (!video.api) await new Promise((resolve) => setTimeout(resolve));
   while (!video.api) {
     if (Date.now() - start > timeoutMs) {
       throw new Error(`Timed out after ${timeoutMs}ms waiting for player API initialization`);
@@ -123,14 +127,23 @@ export function setupPlaybackErrorHandlers(
     return;
   }
   const sourceHost = safeUrlParse(sourceUrl)?.host ?? '';
-  const errors = createPlaybackErrorTracker(showPlaybackErrorUI);
+  const status = createConnectionStatus(video);
+  const errors = createPlaybackErrorTracker((title, message) => {
+    status.clear();
+    showPlaybackErrorUI(title, message);
+  });
   const showError = (error: unknown) => {
-    const message =
-      error instanceof MediaError ? getMediaErrorMessage(error) : normalizeErrorMessage(error);
+    let message: string;
+    if (error instanceof MediaError) message = getMediaErrorMessage(error);
+    else if (streamType === 'hls') message = getHlsErrorMessage(error, sourceUrl);
+    else message = normalizeErrorMessage(error);
     errors.show(`${label} Playback Error`, message);
   };
-  const handleError =
-    streamType === 'hls' ? createHlsErrorHandler(video, sourceUrl, showError) : showError;
+  const recovery =
+    streamType === 'hls'
+      ? createHlsErrorHandler(video, sourceUrl, showError, status.showReconnecting)
+      : undefined;
+  const handleError = recovery?.handleError ?? showError;
   const startedAt = Date.now();
   const boundNativeVideos = new WeakSet<HTMLVideoElement>();
   let started = false;
@@ -184,7 +197,7 @@ export function setupPlaybackErrorHandlers(
   }
 
   const startupTimeout = setTimeout(() => {
-    if (isPlaybackErrorUIVisible()) return;
+    if (isPlaybackErrorUIVisible() || recovery?.isRecovering()) return;
     const concrete = errors.getConcreteError();
     if (concrete) return errors.show(concrete.title, concrete.message);
     errors.show(
@@ -202,7 +215,7 @@ export function setupPlaybackErrorHandlers(
       unsubscribe();
       return stopWatchers();
     }
-    if (Date.now() - startedAt < STARTUP_TIMEOUT_MS) return;
+    if (Date.now() - startedAt < STARTUP_TIMEOUT_MS || recovery?.isRecovering()) return;
     if (isPlaybackErrorUIVisible() || Date.now() - errors.getLastShownAt() <= ERROR_COOLDOWN_MS) {
       return;
     }
@@ -221,8 +234,10 @@ export function setupPlaybackErrorHandlers(
   }, MONITOR_INTERVAL_MS);
 
   const handleEngineError = (payload: unknown) => {
-    if (isRecoverableEngineError(payload)) return;
-    handleError(payload);
+    if (!isRecoverableEngineError(payload)) return handleError(payload);
+
+    const error = ((payload as { data?: HlsError }).data ?? payload) as HlsError;
+    if (error.type === 'networkError' && !recovery?.isRecovering()) status.showRequestRetry(error);
   };
   const onElementError = (event: Event) =>
     handleEngineError((event as CustomEvent).detail ?? event);
@@ -238,7 +253,11 @@ export function setupPlaybackErrorHandlers(
         handleEngineError(payload);
       };
       api.on?.('error', onEngineError);
-      if (streamType === 'hls') api.on?.('hlsError', onEngineError);
+      if (streamType === 'hls') {
+        api.on?.('hlsError', onEngineError);
+        // Without a stall there is no `playing` event to clear a message from an earlier failure.
+        api.on?.('hlsFragLoaded', status.clear);
+      }
     })
     .catch(() => {
       // The engine API may never appear in some failure modes; the media error handler still applies.

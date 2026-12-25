@@ -17,6 +17,15 @@ type HlsConfig = Partial<Record<HlsLoadPolicyName, HlsLoadPolicy>> & {
   maxBufferSize?: number;
 };
 
+/** Subset of the hls.js error payload. */
+export interface HlsError {
+  type?: string;
+  details?: string;
+  url?: string;
+  response?: { code?: number };
+  frag?: { start: number; url?: string };
+}
+
 interface HlsLevel {
   videoRange?: string;
   videoCodec?: string;
