@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://extension.bishalbabudahal.com.np/">Player website</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#player-tutorial"><strong>Video tutorial</strong></a> ·
   <a href="docs/screenshots.md">Screenshots</a> ·
@@ -44,7 +45,7 @@ Try holding `Space` for 2x speed or pressing `p` for Picture-in-Picture. To copy
 
 Open the extension, paste the direct video link and select **Play**. This also works with M4V, MOV and OGV files when your browser supports their codecs.
 
-Only have the webpage address? [Find the video on the page](#how-to-play-a-video-from-a-website) first.
+Only have the webpage address? [Find the video URL on the page](https://extension.bishalbabudahal.com.np/guides/find-video-url) first.
 
 ### How to play an M3U8 or MPD link in your browser
 
@@ -55,6 +56,8 @@ You can also open the extension from the toolbar, paste a URL and select **Play*
 ```text
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 ```
+
+If the same video has several links, [compare the master playlist and a single resolution](https://extension.bishalbabudahal.com.np/guides/how-to-choose-the-right-m3u8-link) to see which one offers audio tracks and a quality menu.
 
 The demo, screenshots and video use the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
@@ -129,7 +132,7 @@ Press `t` or select the wrench to open **Playback tools**. The timeline stays vi
 
 ## Keyboard shortcuts
 
-Press `?` to see your current shortcuts. Select **Customize** to change them in Settings.
+Press `?` to see your current shortcuts. Select **Customize** to [add, move or reset a shortcut](https://extension.bishalbabudahal.com.np/docs#keyboard-shortcuts) in Settings.
 
 ![Dark keyboard shortcut guide showing playback controls, A–B loop keys and navigation shortcuts](docs/screenshots/keyboard-shortcuts.webp)
 
@@ -175,7 +178,7 @@ An HLS playlist tells the player where to fetch the video segments. If your brow
 <details>
 <summary><strong>What should I do if I see “HLS Playback Error”?</strong></summary>
 
-A temporary network or decoding error can interrupt playback. For eligible failures, the player waits one second and retries once per interruption. If the error persists, reopen the stream from the original page to get a fresh URL. If playback still fails, include the error details when [reporting the issue](SUPPORT.md).
+A temporary network or decoding error can interrupt playback. For eligible failures, the player waits one second and retries once per interruption. If the error persists, reopen the stream from the original page to get a fresh URL. If playback still fails, [check the HLS error and buffer graph](https://extension.bishalbabudahal.com.np/guides/fix-video-buffering-and-hls-errors) and include the error details when [reporting the issue](SUPPORT.md).
 
 </details>
 
