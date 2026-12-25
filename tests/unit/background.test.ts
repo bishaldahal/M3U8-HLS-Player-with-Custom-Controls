@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
         onMessage: event(),
         onInstalled: event(),
         getManifest: () => ({ version: '2.2.0' }),
+        setUninstallURL: vi.fn(async () => {}),
       },
       storage: {
         local: { set: vi.fn(async () => {}) },
@@ -229,4 +230,29 @@ it('starts the first review waiting period on install and leaves it alone on upd
   expect(mocks.ext.storage.local.set).toHaveBeenCalledWith({ firstReviewAt: expect.any(Number) });
   onInstalled({ reason: 'update', previousVersion: '2.1.0' });
   expect(mocks.ext.storage.local.set).toHaveBeenCalledTimes(1);
+});
+
+it('opens feature updates in a background tab and stays quiet for patches', () => {
+  const [onInstalled] = mocks.ext.runtime.onInstalled.addListener.mock.calls[0];
+  onInstalled({ reason: 'update', previousVersion: '2.2.0' });
+  expect(mocks.ext.tabs.create).not.toHaveBeenCalled();
+  onInstalled({ reason: 'update', previousVersion: '2.1.3' });
+  expect(mocks.ext.tabs.create).toHaveBeenCalledExactlyOnceWith({
+    url: 'https://extension.bishalbabudahal.com.np/?from=2.1.3#whats-new',
+    active: false,
+  });
+});
+
+it('opens the quick start with the version after installation', () => {
+  const [onInstalled] = mocks.ext.runtime.onInstalled.addListener.mock.calls[0];
+  onInstalled({ reason: 'install' });
+  expect(mocks.ext.tabs.create).toHaveBeenCalledExactlyOnceWith({
+    url: 'https://extension.bishalbabudahal.com.np/docs?installed=2.2.0',
+  });
+});
+
+it('sets an uninstall page that receives only the version', () => {
+  expect(mocks.ext.runtime.setUninstallURL).toHaveBeenCalledExactlyOnceWith(
+    'https://extension.bishalbabudahal.com.np/uninstalled?v=2.2.0',
+  );
 });

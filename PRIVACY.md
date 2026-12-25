@@ -39,6 +39,10 @@ The player stores the next review reminder date locally. New installations wait 
 
 When it plays a video or stream, the extension adds the site headers or detected headers above to requests made by its own player tab only. Pages you visit are never modified.
 
+## Updates and removal
+
+Your browser opens the [player website](https://extension.bishalbabudahal.com.np/) after installation, after a feature update (in a background tab) and when you remove the extension. The address contains only the extension version.
+
 ## Permissions
 
 | Permission                            | Why                                                                               |
