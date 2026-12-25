@@ -27,7 +27,13 @@
   <a href="#install-from-source">Build from source</a>
 </p>
 
-![HLS player showing Big Buck Bunny with automatic quality set to 1080p and the resolution menu open](docs/screenshots/hls-player.webp)
+<p align="center">
+  <a href="docs/media/promo.mp4"><img src="docs/media/promo.gif" width="100%" alt="Giant keys control a video: hold Space for 2x speed, skip ahead, loop a scene, go frame by frame, watch in Picture-in-Picture and go full screen."></a>
+</p>
+
+<p align="center">
+  <a href="docs/media/promo.mp4"><strong>▶ Watch with sound</strong></a> · 31 seconds
+</p>
 
 ## Quick start
 
@@ -59,22 +65,15 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 
 If the same video has several links, [compare the master playlist and a single resolution](https://extension.bishalbabudahal.com.np/guides/how-to-choose-the-right-m3u8-link) to see which one offers audio tracks and a quality menu.
 
-The demo, screenshots and video use the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The demo, screenshots and tutorial video use the Mux test stream of [Big Buck Bunny](https://peach.blender.org/about/), © 2008 Blender Foundation / [www.bigbuckbunny.org](https://www.bigbuckbunny.org/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The promo video uses edited clips from [WING IT!](https://studio.blender.org/projects/wing-it/), © Blender Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Player tutorial
 
 **[Download the video tutorial for playback controls and settings](docs/media/player-walkthrough.mp4?raw=true)** · 2:56 · MP4 · 9 MB · Music and on-screen instructions · Works muted
 
 Try it with the [demo stream](#how-to-play-an-m3u8-or-mpd-link-in-your-browser). Hold `Space` for 2x speed, [check the actual resolution](#stats-for-nerds) at **0:33**, then [loop two seconds](docs/screenshots.md#follow-the-loop-example) at **1:32**. [Browse all 13 chapters](docs/screenshots.md#step-by-step-guide).
-
-<details open>
-<summary><strong>Preview 2x speed, video quality, stats and looping</strong> · 22-second GIF · Show or hide</summary>
-
-<p align="center">
-  <img src="docs/media/player-preview.gif" alt="Hold Space for 2x speed, check the playing resolution in Stats for nerds, then set A and B to repeat two seconds.">
-</p>
-
-</details>
 
 | Start | In the full video                                                                                                                                                                                              |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
