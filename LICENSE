@@ -1,0 +1,124 @@
+M3U8/HLS/DASH Player Source-Available License
+Version 1.0
+
+Copyright © 2023–2026 Bishal Dahal.
+All rights reserved except as expressly granted by this license.
+
+Contributions are welcome. The source is available so people can study
+the player, test ideas and improve it together. Keeping releases with the
+official Project helps users identify who built and published their copy.
+
+1. Scope
+
+This license applies to the original code, documentation, artwork and other
+materials in this repository released under these terms, including those
+materials in modified or compiled form (the "Software"). The "Project" is
+M3U8/HLS/DASH Player with Custom Keyboard Shortcuts. The copyright holder
+named above is the "Licensor" and maintains the official repository:
+
+https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls
+
+Third-party libraries, media and other separately licensed materials remain
+subject to their own licenses. This license does not restrict rights you have
+under those licenses, applicable law, or the applicable terms of the hosting
+platform, including GitHub's rights for public repositories.
+
+2. What you may do
+
+Subject to these terms, the Licensor grants you a worldwide, non-exclusive,
+royalty-free, non-transferable right to:
+
+- Install and use official releases for personal, educational, professional
+  and commercial purposes, including in the workplace. You may direct
+  others to official downloads. Section 3 governs redistribution.
+- Publish reviews, tutorials, screenshots and recordings of the player,
+  and demonstrate it live, including in classes and monetized videos.
+  Identify modified builds as unofficial. You may show the player in use
+  without giving others a copy or access to a hosted instance. Obtain any
+  necessary rights to third-party content shown in your demonstrations.
+- Read, study and privately copy the Software.
+- Build, install, run and modify it locally for personal use, testing,
+  debugging or development of improvements for the Project.
+- Maintain a clearly identified contribution fork on GitHub and share
+  changes through branches, commits, issues, patches and pull requests
+  for the purpose of proposing, testing or reviewing improvements to the
+  official Project. Keep the upstream attribution and this license intact.
+- Run automated checks and share temporary build artifacts through the
+  Project's contribution workflow solely for testing and review.
+
+You may label a development build as unofficial to distinguish it during
+testing. A contribution fork must identify the official repository and
+must not serve as a separate product or distribution channel.
+
+3. Publication and branding
+
+Only the Licensor may publish or distribute releases of the Software or
+expressly authorize others in writing to do so. Except as allowed by
+section 2 or with prior written permission from the Licensor, you may not:
+
+- Publish, redistribute, sell, sublicense, rent, mirror or otherwise make
+  the Software available to others, whether modified or unchanged, paid or
+  free. This includes browser store listings, release downloads, packaged
+  builds and hosted instances that others can operate.
+- Rebrand or white-label the Software, substitute your own product name,
+  logo or publisher identity, or present a fork as an independent product.
+- Incorporate any part of the Software into another product or service.
+- Remove or obscure copyright, attribution or license notices.
+
+You may use the Project's name and logo to identify it accurately in
+contributions, documentation, demonstrations, reviews and discussion.
+Do not imply sponsorship or endorsement. No other trademark rights are
+granted.
+
+To request an exception, open an issue in the official GitHub repository
+describing the proposed use, audience and distribution method. Omit any
+confidential information. An exception requires explicit written approval
+from the Licensor and covers only the uses specified in that approval.
+
+4. Contributions
+
+You own your original contributions and may use them elsewhere, subject
+to the rights of others in any Project material they include. The following
+grant applies only to work you intentionally submit for inclusion in the
+Project under these terms. It excludes material you identify as being for
+discussion or reference only.
+
+You grant the Licensor a worldwide, non-exclusive, royalty-free, perpetual
+and irrevocable copyright license to copy, adapt, combine, display, perform,
+publish and distribute your contribution solely to develop, test, maintain,
+improve and distribute the official Project. This includes the right to
+sublicense those rights only as needed for contributors to collaborate,
+stores to distribute official versions and users to exercise the permissions
+in section 2.
+
+Future Project terms may cover your contribution within this grant's
+scope. They cannot expand this grant or withdraw permissions already
+given for copies released under this license. Using your contribution in
+an unrelated product or licensing it separately requires your permission.
+
+Submit only work you have authority to contribute. Identify third-party
+materials and their terms when submitting. The Project will preserve
+existing authorship notices and credit contributors in the repository
+using their submitted name or handle unless they request otherwise.
+Please credit others whose work helped you make your contribution.
+
+5. Correcting violations and termination
+
+Stop any violation immediately, including by taking down any unauthorized
+listing, download or hosted copy you control. For an unintentional breach,
+you have 30 calendar days from when you first learn of it, through notice
+or otherwise, to correct it. If you correct it in time, your permissions
+continue. Otherwise they end automatically at the end of that period.
+The correction period does not authorize continued violations.
+
+For an intentional breach, your permissions end immediately. Once your
+permissions end, stop all use that depends on this license. Termination
+does not revoke contribution rights already granted under section 4.
+
+6. Warranty and liability
+
+To the extent permitted by law, the Software is provided "as is", without
+warranties of any kind, including merchantability, fitness for a particular
+purpose and non-infringement. To the extent permitted by law, the copyright
+holders and contributors are not liable for claims or damages arising from
+the Software or its use.

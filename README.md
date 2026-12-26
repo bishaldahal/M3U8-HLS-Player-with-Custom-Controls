@@ -254,6 +254,10 @@ npm run build
 
 [Build guide](docs/building.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a security issue](SECURITY.md)
 
+## License
+
+The source is available to read, build for yourself and improve through pull requests. Publishing your own copy or rebranded version needs written permission. See the [license](LICENSE) for the full terms.
+
 Built with [hls.js](https://github.com/video-dev/hls.js), [dash.js](https://github.com/Dash-Industry-Forum/dash.js) and [Media Chrome](https://github.com/muxinc/media-chrome).
 
 [![Latest release](https://img.shields.io/github/v/release/bishaldahal/M3U8-HLS-Player-with-Custom-Controls)](https://github.com/bishaldahal/M3U8-HLS-Player-with-Custom-Controls/releases)

@@ -7,6 +7,7 @@ Thanks for helping improve the M3U8/HLS/DASH Player. This guide explains how to 
 - Be respectful. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - For anything larger than a small fix, **open an issue first** so we can agree on the approach.
 - Report security problems privately (see [SECURITY.md](SECURITY.md)).
+- Contributions are accepted under the [license](LICENSE). You keep ownership of your work. Only submit code you have the right to share, and name any third-party material and its terms.
 
 ## Setup
 
