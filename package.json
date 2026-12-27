@@ -55,7 +55,7 @@
     "@plasmohq/edge-addons-api": "^2.0.0",
     "@types/archiver": "^8.0.0",
     "@types/chrome": "^0.3.10",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "archiver": "^8.0.0",
     "chrome-webstore-upload": "^6.0.1",
